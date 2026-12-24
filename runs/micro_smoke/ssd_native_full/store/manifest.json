@@ -1,0 +1,598 @@
+{
+  "config": {
+    "arm": "ssd_native_full",
+    "n_layers": 3,
+    "d_model": 64,
+    "n_heads": 8,
+    "n_kv_heads": 4,
+    "d_ff": 32,
+    "vocab_size": 50304,
+    "max_seq_len": 512,
+    "delta": 2
+  },
+  "dtype": "bfloat16",
+  "alignment": 4096,
+  "record_order": [
+    "W_gate",
+    "W_up",
+    "W_down"
+  ],
+  "records": [
+    {
+      "layer_id": 0,
+      "expert_id": 21,
+      "offset": 0,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 22,
+      "offset": 12288,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 26,
+      "offset": 24576,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 16,
+      "offset": 36864,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 3,
+      "offset": 49152,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 5,
+      "offset": 61440,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 24,
+      "offset": 73728,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 14,
+      "offset": 86016,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 18,
+      "offset": 98304,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 19,
+      "offset": 110592,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 23,
+      "offset": 122880,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 28,
+      "offset": 135168,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 29,
+      "offset": 147456,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 8,
+      "offset": 159744,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 1,
+      "offset": 172032,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 2,
+      "offset": 184320,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 9,
+      "offset": 196608,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 6,
+      "offset": 208896,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 12,
+      "offset": 221184,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 4,
+      "offset": 233472,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 7,
+      "offset": 245760,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 11,
+      "offset": 258048,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 10,
+      "offset": 270336,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 20,
+      "offset": 282624,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 13,
+      "offset": 294912,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 17,
+      "offset": 307200,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 31,
+      "offset": 319488,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 0,
+      "offset": 331776,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 25,
+      "offset": 344064,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 27,
+      "offset": 356352,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 30,
+      "offset": 368640,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 0,
+      "expert_id": 15,
+      "offset": 380928,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 3,
+      "offset": 393216,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 15,
+      "offset": 405504,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 18,
+      "offset": 417792,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 23,
+      "offset": 430080,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 31,
+      "offset": 442368,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 25,
+      "offset": 454656,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 27,
+      "offset": 466944,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 28,
+      "offset": 479232,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 17,
+      "offset": 491520,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 26,
+      "offset": 503808,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 8,
+      "offset": 516096,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 10,
+      "offset": 528384,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 20,
+      "offset": 540672,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 5,
+      "offset": 552960,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 30,
+      "offset": 565248,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 19,
+      "offset": 577536,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 0,
+      "offset": 589824,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 11,
+      "offset": 602112,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 24,
+      "offset": 614400,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 4,
+      "offset": 626688,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 2,
+      "offset": 638976,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 16,
+      "offset": 651264,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 29,
+      "offset": 663552,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 12,
+      "offset": 675840,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 13,
+      "offset": 688128,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 7,
+      "offset": 700416,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 9,
+      "offset": 712704,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 21,
+      "offset": 724992,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 6,
+      "offset": 737280,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 14,
+      "offset": 749568,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 1,
+      "offset": 761856,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 1,
+      "expert_id": 22,
+      "offset": 774144,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 18,
+      "offset": 786432,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 14,
+      "offset": 798720,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 0,
+      "offset": 811008,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 3,
+      "offset": 823296,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 25,
+      "offset": 835584,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 1,
+      "offset": 847872,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 11,
+      "offset": 860160,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 26,
+      "offset": 872448,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 4,
+      "offset": 884736,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 6,
+      "offset": 897024,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 23,
+      "offset": 909312,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 10,
+      "offset": 921600,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 12,
+      "offset": 933888,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 15,
+      "offset": 946176,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 19,
+      "offset": 958464,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 7,
+      "offset": 970752,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 8,
+      "offset": 983040,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 24,
+      "offset": 995328,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 31,
+      "offset": 1007616,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 21,
+      "offset": 1019904,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 20,
+      "offset": 1032192,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 9,
+      "offset": 1044480,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 13,
+      "offset": 1056768,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 28,
+      "offset": 1069056,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 5,
+      "offset": 1081344,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 16,
+      "offset": 1093632,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 30,
+      "offset": 1105920,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 2,
+      "offset": 1118208,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 17,
+      "offset": 1130496,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 27,
+      "offset": 1142784,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 22,
+      "offset": 1155072,
+      "byte_length": 12288
+    },
+    {
+      "layer_id": 2,
+      "expert_id": 29,
+      "offset": 1167360,
+      "byte_length": 12288
+    }
+  ]
+}

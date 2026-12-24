@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.pytest-tmp/
+models/
+data/raw/
+data/packed/*.bin
+data/packed/smoke/
+*.nvme_experts
+*.bin
+*.pt
+*.safetensors
+*.part
+*.tmp
+runs/**/*.jsonl

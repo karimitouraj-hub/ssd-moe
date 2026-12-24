@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" width="920" height="560" font-family="Segoe UI, Inter, Arial, sans-serif">
+<rect width="920" height="560" fill="#ffffff"/>
+<text x="88" y="32" font-size="18" font-weight="700" fill="#0f172a">Figure 1: Physical Direct-I/O NVMe Traffic Reduction vs. Perplexity Trade-off (139.3M MoE)</text>
+<text x="88" y="53" font-size="12.5" fill="#475569">Strict iso-parameter (139.3M), iso-FLOP (2.36M FFN MACs/layer/tok), iso-VRAM (4.50 MiB/layer) cold FILE_FLAG_NO_BUFFERING decode</text>
+<rect x="465.3" y="344.2" width="412.7" height="139.8" fill="#dcfce7" opacity="0.55"/>
+<rect x="701.1" y="344.2" width="176.9" height="139.8" fill="#bbf7d0" opacity="0.85"/>
+<line x1="111.6" y1="72" x2="111.6" y2="484" stroke="#e2e8f0" stroke-width="1"/>
+<text x="111.6" y="506" font-size="12" text-anchor="middle" fill="#334155">0%</text>
+<line x1="229.5" y1="72" x2="229.5" y2="484" stroke="#e2e8f0" stroke-width="1"/>
+<text x="229.5" y="506" font-size="12" text-anchor="middle" fill="#334155">10%</text>
+<line x1="347.4" y1="72" x2="347.4" y2="484" stroke="#e2e8f0" stroke-width="1"/>
+<text x="347.4" y="506" font-size="12" text-anchor="middle" fill="#334155">20%</text>
+<line x1="465.3" y1="72" x2="465.3" y2="484" stroke="#e2e8f0" stroke-width="1"/>
+<text x="465.3" y="506" font-size="12" text-anchor="middle" fill="#334155">30%</text>
+<line x1="583.2" y1="72" x2="583.2" y2="484" stroke="#e2e8f0" stroke-width="1"/>
+<text x="583.2" y="506" font-size="12" text-anchor="middle" fill="#334155">40%</text>
+<line x1="701.1" y1="72" x2="701.1" y2="484" stroke="#e2e8f0" stroke-width="1"/>
+<text x="701.1" y="506" font-size="12" text-anchor="middle" fill="#334155">50%</text>
+<line x1="819.0" y1="72" x2="819.0" y2="484" stroke="#e2e8f0" stroke-width="1"/>
+<text x="819.0" y="506" font-size="12" text-anchor="middle" fill="#334155">60%</text>
+<line x1="88" y1="454.6" x2="878" y2="454.6" stroke="#e2e8f0" stroke-width="1"/>
+<text x="78" y="458.6" font-size="12" text-anchor="end" fill="#334155">-2%</text>
+<line x1="88" y1="417.8" x2="878" y2="417.8" stroke="#e2e8f0" stroke-width="1"/>
+<text x="78" y="421.8" font-size="12" text-anchor="end" fill="#334155">-1%</text>
+<line x1="88" y1="381.0" x2="878" y2="381.0" stroke="#94a3b8" stroke-width="1"/>
+<text x="78" y="385.0" font-size="12" text-anchor="end" fill="#334155">+0%</text>
+<line x1="88" y1="344.2" x2="878" y2="344.2" stroke="#e2e8f0" stroke-width="1"/>
+<text x="78" y="348.2" font-size="12" text-anchor="end" fill="#334155">+1%</text>
+<line x1="88" y1="307.4" x2="878" y2="307.4" stroke="#e2e8f0" stroke-width="1"/>
+<text x="78" y="311.4" font-size="12" text-anchor="end" fill="#334155">+2%</text>
+<line x1="88" y1="270.6" x2="878" y2="270.6" stroke="#e2e8f0" stroke-width="1"/>
+<text x="78" y="274.6" font-size="12" text-anchor="end" fill="#334155">+3%</text>
+<line x1="88" y1="233.9" x2="878" y2="233.9" stroke="#e2e8f0" stroke-width="1"/>
+<text x="78" y="237.9" font-size="12" text-anchor="end" fill="#334155">+4%</text>
+<line x1="88" y1="197.1" x2="878" y2="197.1" stroke="#e2e8f0" stroke-width="1"/>
+<text x="78" y="201.1" font-size="12" text-anchor="end" fill="#334155">+5%</text>
+<line x1="88" y1="160.3" x2="878" y2="160.3" stroke="#e2e8f0" stroke-width="1"/>
+<text x="78" y="164.3" font-size="12" text-anchor="end" fill="#334155">+6%</text>
+<line x1="88" y1="123.5" x2="878" y2="123.5" stroke="#e2e8f0" stroke-width="1"/>
+<text x="78" y="127.5" font-size="12" text-anchor="end" fill="#334155">+7%</text>
+<line x1="88" y1="86.7" x2="878" y2="86.7" stroke="#e2e8f0" stroke-width="1"/>
+<text x="78" y="90.7" font-size="12" text-anchor="end" fill="#334155">+8%</text>
+<line x1="88" y1="344.2" x2="878" y2="344.2" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="6,4"/>
+<text x="96" y="338.2" font-size="11.5" font-weight="600" fill="#dc2626">Max Allowed Quality Tax (ΔPPL ≤ +1.0%)</text>
+<line x1="465.3" y1="72" x2="465.3" y2="484" stroke="#16a34a" stroke-width="1.4" stroke-dasharray="5,4"/>
+<text x="471.3" y="88" font-size="11" font-weight="600" fill="#15803d">arXiv:2608.18261 Gate (≥30%)</text>
+<line x1="701.1" y1="72" x2="701.1" y2="484" stroke="#047857" stroke-width="1.8" stroke-dasharray="6,4"/>
+<text x="707.1" y="88" font-size="11" font-weight="700" fill="#065f46">Strict Direct-I/O Gate (≥50%)</text>
+<polyline points="111.6,381.0 288.4,370.0 389.9,314.8 813.1,285.4" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4"/>
+<rect x="284.9" y="366.5" width="7" height="7" fill="#94a3b8"/>
+<rect x="386.4" y="311.3" width="7" height="7" fill="#94a3b8"/>
+<rect x="809.6" y="281.9" width="7" height="7" fill="#94a3b8"/>
+<text x="381.9" y="304.8" font-size="11" text-anchor="end" fill="#64748b">arXiv:2608.18261 simulated curve (all fail)</text>
+<polyline points="565.1,450.2 715.4,345.9 784.3,333.6" fill="none" stroke="#2563eb" stroke-width="2.8"/>
+<line x1="713.2" y1="416.6" x2="722.8" y2="416.6" stroke="#1e3a8a" stroke-width="2"/>
+<line x1="718.0" y1="599.1" x2="718.0" y2="234.2" stroke="#1e3a8a" stroke-width="2"/>
+<circle cx="111.6" cy="381.0" r="6.5" fill="#334155" stroke="#ffffff" stroke-width="1.8"/>
+<text x="121.6" y="371.0" font-size="11.5" font-weight="600" text-anchor="start" fill="#334155">baseline_moe (26.4 MiB/tok)</text>
+<circle cx="343.9" cy="104.8" r="6.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.8"/>
+<text x="353.9" y="108.8" font-size="11.5" font-weight="600" text-anchor="start" fill="#dc2626">naive_sticky_moe (-19.7%, +7.51%)</text>
+<circle cx="433.2" cy="453.6" r="6.5" fill="#d97706" stroke="#ffffff" stroke-width="1.8"/>
+<text x="423.2" y="443.6" font-size="11.5" font-weight="600" text-anchor="end" fill="#d97706">tiered_baseline_moe (-27.3%, -1.97% | 78.2% miss)</text>
+<circle cx="772.9" cy="212.9" r="6.5" fill="#7c3aed" stroke="#ffffff" stroke-width="1.8"/>
+<text x="762.9" y="202.9" font-size="11.5" font-weight="600" text-anchor="end" fill="#7c3aed">workingset_tiered_moe (-56.1%, +4.57%)</text>
+<circle cx="565.1" cy="450.2" r="7.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.8"/>
+<text x="573.1" y="466.2" font-size="11.5" font-weight="700" text-anchor="start" fill="#2563eb">SSD-Native Run #2 (-38.5%, -1.88% | PASS 30%)</text>
+<circle cx="715.4" cy="345.9" r="8.5" fill="#059669" stroke="#ffffff" stroke-width="1.8"/>
+<text x="701.4" y="367.9" font-size="11.5" font-weight="700" text-anchor="end" fill="#059669">SSD-Native Midpoint (-51.2%, +0.95% | PASS 50%)</text>
+<circle cx="784.3" cy="333.6" r="7.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.8"/>
+<text x="774.3" y="319.6" font-size="11.5" font-weight="600" text-anchor="end" fill="#2563eb">SSD-Native Run #1 (-57.1%, +1.29%)</text>
+<rect x="88" y="72" width="790" height="412" fill="none" stroke="#334155" stroke-width="1.5"/>
+<text x="483.0" y="540" font-size="13.5" font-weight="600" text-anchor="middle" fill="#0f172a">Physical Direct-I/O NVMe Traffic Reduction vs. Baseline (%)  [Higher Right = Less Flash I/O]</text>
+<text x="24" y="278.0" font-size="13.5" font-weight="600" text-anchor="middle" fill="#0f172a" transform="rotate(-90 24 278.0)">Validation Perplexity Change ΔPPL (%)  [Lower = Better]</text>
+</svg>
