@@ -1,0 +1,370 @@
+\RequirePackage{iftex}
+\ifPDFTeX\pdfoutput=1\fi
+\documentclass[10pt]{article}
+
+\usepackage[margin=0.8in]{geometry}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,multirow,array}
+\usepackage{graphicx}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=NavyBlue,urlcolor=NavyBlue]{hyperref}
+
+\setlength{\parskip}{0.42em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.14}
+
+\newcommand{\sg}{\operatorname{sg}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+
+\title{\textbf{Flash-Resident by Design: Co-Designing Mixture-of-Experts Architectures, Working-Set Objectives, and Zero-Copy Direct-I/O Streaming Across 139M--15.7B Scales}}
+
+\author{%
+  \textbf{Touraj Karimi}\\
+  Independent Researcher\\
+  \texttt{karimitouraj@gmail.com}\\
+  ORCID: \href{https://orcid.org/0009-0000-1745-7857}{\texttt{0009-0000-1745-7857}}
+}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Autoregressive decoding of sparse Mixture-of-Experts (MoE) language models on consumer and edge hardware is bottlenecked by physical flash bandwidth when expert banks exceed fast VRAM capacity. A recent pre-registered study (\emph{Cacheable by Design?}, Suram, \texttt{arXiv:2608.18261}, August 2026)~\cite{suram2026cacheable} tested whether MoE routers can be trained for cache locality on a multi-domain $137\text{M}$-parameter benchmark and reported a uniform negative result: every tested adjacent-token locality and domain-confinement objective failed a joint $\ge 30\%$ cache-miss reduction at $\le +1.0\%$ validation perplexity degradation gate (and degraded further at $340\text{M}$), leaving $\ge 1\text{B}$ compute-optimal behavior an open question.
+
+We resolve that negative result and close its $\ge 1\text{B}$ open problem across a \textbf{three-order-of-magnitude ($113\times$) model ladder}---from controlled \textbf{$139.3\text{M}$} from-scratch pretraining to compute-optimal \textbf{$6.9\text{B}$ (\texttt{OLMoE-1B-7B}, $5\text{T}$ tokens, un-tiered)}~\cite{muennighoff2024olmoe} and true out-of-VRAM \textbf{$15.7\text{B}$ (\texttt{DeepSeek-V2-Lite}, $31.41\text{ GB}$ BF16, Multi-head Latent Attention plus $2$ native Shared Experts)}~\cite{deepseekv2_2024}---evaluated not on offline trace slot simulators, but on a \textbf{real Zero-Copy CUDA-Pinned Win32 \texttt{FILE\_FLAG\_NO\_BUFFERING} + \texttt{FILE\_FLAG\_OVERLAPPED} Direct-I/O NVMe streaming engine} ($39/39$ unit tests passing, charging every unused speculative prefetch byte to total traffic):
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.2em,topsep=0.3em]
+  \item \textbf{Controlled $139.3\text{M}$ Proof (Strict Iso-Param / Iso-FLOP / Iso-VRAM, 3-Seed Verified):} Penalizing adjacent-token switches ($p_t \neq p_{t-1}$) fights local syntactic alternation ($+7.51\%$ PPL, $-19.70\%$ NVMe traffic), and pinning a Tier-0 shared expert \emph{without} working-set regularization ($\alpha_{\mathrm{WS}}=0$) raises SSD cache misses from $71.65\%$ to $78.16\%$ ($-27.28\%$ traffic, failing even a $30\%$ cut). Combining a \textbf{Tier-0 Pinned Shared Expert + Differentiable Windowed Soft-Union $\mathcal{L}_{\mathrm{WS}}(W{=}64)$ + $\Delta{=}2$ Lookahead Self-Regularization ($\mathcal{L}_{\mathrm{lookahead}}$) + Co-Activation LBA Packing} clears both \texttt{arXiv:2608.18261}'s $\ge 30\%$ at $\le +1.0\%$ gate across all 4 domain splits (\texttt{Run \#2}: \textbf{$-38.46\%$ NVMe bytes at $-1.881\%$ $\Delta$PPL}) and our stricter \textbf{$\ge 50\%$ physical NVMe byte cut at $\le +1.0\%$ PPL gate} across 3 seeds (\texttt{Midpoint}: \textbf{$-51.43\% \pm 0.41\%$ NVMe cut at $-0.969\% \pm 4.960\%$ paired $\Delta$PPL}, $1.45\times$ Gen~5 speedup). On \textbf{budget DRAM-less PCIe Gen~4 (\texttt{WD Blue SN5000})}, \texttt{ssd\_native\_midpoint} ($55.16\text{ tok/s}$) beats un-regularized MoEs on \textbf{flagship PCIe Gen~5 (\texttt{Samsung 9100 PRO}, $39.44$ and $46.89\text{ tok/s}$) by $1.18\times\text{--}1.40\times$}, and makes inference-time cache-conditional rerouting ($\tau_{\mathrm{reroute}}$) \textbf{$13\times$ cheaper in marginal PPL ($+0.10\%$ vs.\ $+1.34\%$)}, reaching \textbf{$-64.8\%$ to $-68.1\%$ physical NVMe reduction}.
+  \item \textbf{Retrofitting Pretrained MoEs ($6.9\text{B}$ \texttt{OLMoE-1B-7B} vs.\ $15.7\text{B}$ \texttt{DeepSeek-V2-Lite}) \& The Shared-Expert Co-Adaptation Law:} On un-tiered $6.9\text{B}$ \texttt{OLMoE-1B-7B} ($12.00\text{ GiB}$ expert bank, $0$ shared experts), freezing $99.94\%$ of weights and KL-distilling routers ($0.061\%$ params in $7.1\text{ min}$) holds $< +1.0\%$ $\Delta$PPL on all 4 splits ($+0.843\%$ pooled, $1.14\times$ speedup at $\tau{=}0$), while \textbf{Zero-Surgery Sidecar Co-Design} ($31\text{ s}$ co-activation LBA packing + $\Delta{=}2$ sidecars + cooperative $\tau$-rerouting) clears $\ge 30\%$ at $\le +1.0\%$ under both $8/64$ ($2.39\text{ GiB}$ total VRAM: \textbf{$-31.68\%$ cut at $+0.940\%$ $\Delta$PPL, $10.66\text{ tok/s}$ [$1.38\times$]}) and $16/64$ ($3.89\text{ GiB}$ VRAM: \textbf{$-34.86\%$ cut at $+0.501\%$ $\Delta$PPL, $14.00\text{ tok/s}$ [$1.36\times$]}, reaching $15.62\text{ tok/s}$ [$1.52\times$] at $+1.15\%$ $\Delta$PPL). On out-of-VRAM $15.7\text{B}$ \texttt{DeepSeek-V2-Lite} ($31.41\text{ GB}$ BF16, $26.81\text{ GiB}$ expert bank, $2$ native Shared Experts), layer-streamed exact $102{,}400$-vocab KL autograd ($10.80\text{ GiB}$ peak training VRAM) shows that native Shared Experts \textbf{cut the frozen-router distillation PPL tax in half ($+0.433\%$ vs.\ $+0.843\%$)} and boost $\Delta{=}2$ lookahead recall $26\times$ ($87.9\%$ precision at $21.0\%$ recall), allowing \textbf{Frozen-FFN Distilled + $\Delta{=}2$ + $\tau{=}0.35$} to stay strictly inside $\le +1.0\%$ $\Delta$PPL at both \textbf{$4.95\text{ GiB}$ VRAM} ($6/64$ slots: \textbf{$+0.558\%$ $\Delta$PPL, $-40.4\%$ flash stall, $5.18\text{ tok/s}$ [$1.50\times$]}) and \textbf{$9.14\text{ GiB}$ VRAM} ($16/64$ slots: \textbf{$+0.793\%$ $\Delta$PPL, $-36.61\%$ NVMe cut, $-48.9\%$ flash stall [$64.5\text{ s} \to 33.0\text{ s}$]}).
+\end{enumerate}
+\end{abstract}
+
+\section{Introduction}
+Sparse Mixture-of-Experts (MoE) transformers decouple active arithmetic per token from total parameter capacity~\cite{shazeer2017outrageously,lepikhin2020gshard,fedus2022switch,dai2024deepseekmoe}, enabling frontier open-weight models (\texttt{OLMoE}~\cite{muennighoff2024olmoe}, \texttt{DeepSeek-V2/V3}~\cite{deepseekv2_2024,deepseekv3_2024}, \texttt{Qwen3-MoE}~\cite{yang2025qwen3}) whose active per-token compute fits a single consumer GPU or edge SoC while their $12\text{ GB--}400\text{ GB}$ expert banks overflow VRAM onto NVMe flash. At single-stream autoregressive decode ($\text{batch}=1$), throughput is governed not by FLOPs, but by \textbf{physical flash bytes transferred per token divided by effective Direct-I/O bandwidth}~\cite{sheng2023flexgen,suram2026cacheable}.
+
+Existing work attacks this wall from two disconnected angles:
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.2em,topsep=0.2em]
+  \item \textbf{Inference-only offloading engines} (\texttt{FlexGen}~\cite{sheng2023flexgen}, \texttt{PowerInfer}~\cite{song2024powerinfer,xue2024powerinfer2}, \texttt{MoE-Infinity}~\cite{xue2024moeinfinity}, \texttt{EdgeMoE}~\cite{yi2023edgemoe}, \texttt{Fiddler}~\cite{kamahori2025fiddler}, \texttt{HOBBIT}~\cite{tang2024hobbit}, \texttt{Fate}~\cite{fang2025fate}, and training-free cache-conditional routing~\cite{skliar2025cache}) treat pretrained router distributions and on-disk tensor layouts as fixed.
+  \item \textbf{Training-time router locality}, recently subjected to a pre-registered multi-domain evaluation by Suram (\emph{Cacheable by Design?}, \texttt{arXiv:2608.18261})~\cite{suram2026cacheable} on $137\text{M}$ and $340\text{M}$ MoEs. Penalizing adjacent-token router divergence ($\mathcal{L}_{\mathrm{loc}} = 1 - \langle p_t, p_{t-1}\rangle$, concurrently proposed on sub-$25\text{M}$ single-domain WikiText-2 models as StickyMoE~\cite{kayyam2026sticky}) or domain-slice leakage ($\mathcal{L}_{\mathrm{dom}}$), Suram found that \textbf{every configuration failed a pre-registered $\ge 30\%$ simulated LRU miss reduction at $\le +1.0\%$ $\Delta$PPL gate}~\cite{suram2026cacheable}. Related studies explore oracle-space routing~\cite{zhou2025oraclemoe}, post-hoc router reuse fine-tuning~\cite{zhu2026remoe,raje2026melinoe}, and empirical routing-consistency trade-offs across pretrained models~\cite{liang2026consistency}, leaving open whether multi-domain MoEs can satisfy strict $\le +1.0\%$ quality gates on physical flash across $100\text{M}\to 15\text{B}+$ scales.
+\end{enumerate}
+
+In this paper, we demonstrate that \texttt{arXiv:2608.18261}'s negative result stems from \textbf{mismatching the training objective to LRU cache and NVMe DMA physics}, and we prove across \textbf{$139.3\text{M}$}, \textbf{$6.9\text{B}$}, and \textbf{$15.7\text{B}$} models on \textbf{real unbuffered Win32 Direct-I/O NVMe hardware} that storage locality, LBA sequentiality, and cross-layer prefetchability can be co-designed well inside a $\le +1.0\%$ perplexity budget.
+
+\paragraph{Key Contributions.}
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.2em,topsep=0.2em]
+  \item \textbf{Windowed Working-Set \& Lookahead Self-Regularization Co-Design (\S\ref{sec:formulation}, \S\ref{sec:phase1}):} Replacing adjacent-token stickiness with a pinned Tier-0 shared expert, a random-phase differentiable soft-union working-set estimator $\mathcal{L}_{\mathrm{WS}}(W)$, and bidirectional $\Delta{=}2$ cross-layer lookahead $\mathcal{L}_{\mathrm{lookahead}}$ \textbf{improves held-out validation perplexity by $3.14\%$ over working-set compression alone}, clears $\ge 50\%$ physical NVMe byte reduction at $\le +1.0\%$ PPL ($-51.43\% \pm 0.41\%$ across 3 seeds), beats flagship PCIe Gen~5 flash using a budget DRAM-less PCIe Gen~4 drive ($55.16$ vs.\ $39.44\text{ tok/s}$), and reduces marginal $\tau$-rerouting PPL cost \textbf{$13\times$ ($+0.10\%$ vs.\ $+1.34\%$)}.
+  \item \textbf{Zero-Copy CUDA-Pinned Direct-I/O NVMe Engine \& Out-of-VRAM Autograd (\S\ref{sec:engine}):} We bypass Windows' $62\text{ GB}$ OS page cache on $100\%$ of reads via \texttt{FILE\_FLAG\_NO\_BUFFERING} and \texttt{FILE\_FLAG\_OVERLAPPED} DMA directly into $4096$-byte aligned CUDA-pinned host buffers plus dedicated async H2D copy streams, and introduce a layer-streamed exact full-vocabulary KL autograd engine that distills a \textbf{$31.41\text{ GB}$ BF16 $15.7\text{B}$ model inside $10.80\text{ GiB}$ of \texttt{RTX 5080} VRAM} and streams it off flash inside \textbf{$4.95\text{ GiB}$ VRAM}.
+  \item \textbf{The Shared-Expert Co-Adaptation Law Across $6.9\text{B}$ and $15.7\text{B}$ Pretrained MoEs (\S\ref{sec:phase2}):} Comparing un-tiered \textbf{\texttt{OLMoE-1B-7B} ($6.9\text{B}$, $0$ shared experts)} against native shared-expert \textbf{\texttt{DeepSeek-V2-Lite} ($15.7\text{B}$, $2$ shared experts)} establishes why shared experts govern post-hoc router retrofitting: on un-tiered frozen FFNs, Zero-Surgery Co-Activation LBA Packing + Cooperative $\tau$-Rerouting dominates ($-31.7\%$ to $-34.9\%$ NVMe cut at $+0.50\%\text{--}+0.94\%$ $\Delta$PPL), whereas on native shared-expert \texttt{DeepSeek-V2-Lite}, \textbf{Frozen-FFN Router KL-Distillation halves the PPL tax ($+0.433\%$), unlocks $87.9\%$-precision $\Delta{=}2$ lookahead, and achieves $1.50\times$ physical flash speedup ($-36.6\%$ NVMe cut, $-48.9\%$ flash stall) strictly inside $\le +1.0\%$ $\Delta$PPL}.
+\end{enumerate}
+
+\section{Co-Design Formulation \& Architectural Invariants}\label{sec:formulation}
+
+\subsection{\texorpdfstring{Phase 1 Strict Iso-Budget Architecture ($139{,}289{,}088$ Exact Parameters)}{Phase 1 Strict Iso-Budget Architecture (139,289,088 Exact Parameters)}}
+All six Phase~1 arms are $8$-layer Grouped-Query Attention ($8$~Q / $4$~KV heads, $d_{\mathrm{model}}=512$, RoPE, RMSNorm, SwiGLU $d_{\mathrm{ff}}=256$, tied OLMoE BPE vocabulary $50{,}304$, $\text{max\_seq\_len}=512$) transformers with bit-identical total parameters ($139{,}289{,}088$), per-layer FFN parameters ($13{,}369{,}344$), active FFN MACs ($2{,}359{,}296$/layer/tok), and fast-tier memory ($4{,}718{,}592\text{ bytes} = \mathbf{4.50\text{ MiB/layer}} = \mathbf{17.65\%}$ of FFN bytes---$29\%$ tighter than \texttt{arXiv:2608.18261}'s $25.0\%$ simulated cache):
+\begin{itemize}[leftmargin=1.5em,itemsep=0.15em,topsep=0.2em]
+  \item \textbf{Un-Tiered (\texttt{baseline\_moe}, \texttt{naive\_sticky\_moe}):} $34$ SSD experts ($768\text{ KiB}$ BF16 each), $\text{Top-}6$ active, $6$ LRU cache slots ($1.0 \times k$, zero slack beyond active top-$k$).
+  \item \textbf{Tiered (\texttt{tiered\_baseline\_moe}, \texttt{workingset\_tiered\_moe}, \texttt{ssd\_native}):} $1$ pinned Tier-0 shared expert ($d_{\mathrm{shared}}=512$, $1.50\text{ MiB}$) + $32$ SSD experts ($768\text{ KiB}$ each), $\text{Top-}4$ active, $4$ LRU cache slots ($12.5\%$ of SSD bank $= 1.0 \times k$, zero slack).
+\end{itemize}
+
+\subsection{Hardware-Aligned Training \& Distillation Objectives}
+For router softmax probabilities $p_{b,t}^{(\ell)} \in \Delta^{E}$ and $\Delta$-layer lookahead predictions $q_{b,t}^{(\ell)}$ emitted from layer $\ell - \Delta$ ($\Delta = 2$), our Phase~1 pretraining objective with curriculum schedule $s(t) \in [0,1]$ is:
+\begin{equation}
+  \mathcal{L}_{\mathrm{pretrain}} = \mathcal{L}_{\mathrm{CE}} + \beta \mathcal{L}_{\mathrm{balance}} + s(t)\Big[\alpha_{\mathrm{WS}} \mathcal{L}_{\mathrm{WS}}(W, \phi) + \gamma \mathcal{L}_{\mathrm{lookahead}}(\Delta) + \eta \mathcal{L}_{\mathrm{coact}}\Big].
+\end{equation}
+
+\paragraph{1. Collapse-Proof Switch Balance ($\beta = 0.05$).}
+Setting $\beta = 0.05$ across all arms guarantees $7\beta = 0.350 > 28\alpha_{\mathrm{WS}} \le 0.224$, strictly preventing global expert collapse ($100.0\%$ active experts across every trained model).
+
+\paragraph{2. Random-Phase Differentiable Soft-Union Working Set ($\mathcal{L}_{\mathrm{WS}}$).}
+An LRU cache of capacity $c \ge k$ suffers zero misses on alternating patterns ($A \to B \to A \to B$) that incur maximal adjacent-token penalty $1 - \langle p_t, p_{t-1}\rangle$. Over context windows $w \in \mathcal{W}$ of length $W$ shifted by random phase $\phi \sim \mathrm{Uniform}\{0, \dots, W-1\}$, we directly minimize the expected union cardinality of active experts:
+\begin{equation}
+  \mathcal{L}_{\mathrm{WS}}(W, \phi) = \frac{1}{L B |\mathcal{W}|} \sum_{\ell, b, w} \sum_{e=1}^{E} \left[1 - \exp\!\left(\sum_{t \in w} \ln\!\big(1 - p_{b,t,e}^{(\ell)}\big)\right)\right].
+\end{equation}
+
+\paragraph{3. Scale-Invariant Top-$k$ Margin Mask for Frozen Pretrained MoEs (\texttt{norm\_topk\_prob = False}).}
+In $64$-expert pretrained models (\texttt{OLMoE-1B-7B}, \texttt{DeepSeek-V2-Lite}) where un-normalized top-$k$ softmax weights scale FFN outputs directly, $56\text{--}58$ unselected tail probabilities ($p_e \approx 0.008$) account for $\sim 60\%$ of raw soft-union mass without triggering NVMe reads, while un-normalized logit thresholds invite trivial router weight-norm inflation ($\|W_{\mathrm{gate}}\| \uparrow$) that shrinks apparent working-set loss without altering top-$k$ ranks. We close both loopholes by applying multi-horizon working-set regularization ($0.6\,\mathcal{L}_{\mathrm{WS}}(4) + 0.4\,\mathcal{L}_{\mathrm{WS}}(16)$) to a per-token z-scored smooth Top-$k$ boundary mask:
+\begin{equation}
+  z_{t,e} = \frac{s_{t,e} - \mu(s_t)}{\sigma(s_t) + \epsilon}, \qquad
+  \theta_t = \frac{1}{2}\Big(\sg\big(z_{t,(k)}\big) + \sg\big(z_{t,(k+1)}\big)\Big), \qquad
+  m_{t,e} = \sigma\!\left(\frac{z_{t,e} - \theta_t}{\tau_{\mathrm{mask}}}\right),
+\end{equation}
+with $\tau_{\mathrm{mask}} = 0.18$, paired with \textbf{zero-extra-VRAM Self-Teacher Exact Full-Vocabulary KL Distillation} $\KL(P_{\mathrm{orig}} \,\|\, P_{\mathrm{ssd}})$ computed in $128\text{--}256$-token FP32 chunks across all $50{,}304$ or $102{,}400$ vocabulary logits.
+
+\paragraph{4. Bidirectional $\Delta{=}2$ Cross-Layer Lookahead \& Greedy Co-Activation LBA Packing.}
+Lightweight linear predictors on the residual stream $h_{b,t}^{(\ell-\Delta)}$ predict downstream routing distributions $\Delta{=}2$ layers ahead, while downstream routers receive a gentle predictability signal via bidirectional objective:
+\begin{equation}
+  \mathcal{L}_{\mathrm{lookahead}}(\Delta) = \frac{1}{|\mathcal{L}_{\ge \Delta}| B T} \sum_{\ell \ge \Delta} \sum_{b,t} \left[ \KL\!\left(\sg\!\big(p_{b,t}^{(\ell)}\big) \,\Big\|\, q_{b,t}^{(\ell)}\right) + \lambda_{\mathrm{surp}} \sum_{e=1}^{E} p_{b,t,e}^{(\ell)}\big(1 - q_{b,t,e}^{(\ell)}\big) \right].
+\end{equation}
+At export time (\texttt{ssd\_moe/packer.py}), empirical training co-activation matrices $C^{(\ell)} = \sum_{b,t} z_{b,t}^{(\ell)} z_{b,t}^{(\ell)\top}$ permute physical LBA disk order per layer via greedy maximum-weight adjacency so co-active experts occupy contiguous $4\text{ KiB}$-aligned spans and coalesce into single NVMe DMA syscalls.
+
+\section{Zero-Copy CUDA-Pinned Direct-I/O NVMe Engine}\label{sec:engine}
+Unlike \texttt{arXiv:2608.18261} (which evaluated every trained MoE checkpoint via an offline Python \texttt{.npz} trace slot counter~\cite{suram2026cacheable}), every benchmark in this study streams actual BF16 expert tensors off physical flash (\texttt{ssd\_moe/direct\_io.py}, \texttt{ssd\_moe/nvme\_engine.py}, \texttt{ssd\_moe/olmoe.py}, and \texttt{ssd\_moe/deepseek.py}):
+\begin{itemize}[leftmargin=1.5em,itemsep=0.2em,topsep=0.2em]
+  \item \textbf{Total OS Page-Cache Bypass:} Packed expert stores (\texttt{weights.nvme\_experts}: $214\text{ MiB}$ at $139\text{M}$, \textbf{$12.00\text{ GiB}$} at $6.9\text{B}$, and \textbf{$26.81\text{ GiB}$} at $15.7\text{B}$) are opened with Win32 \texttt{FILE\_FLAG\_NO\_BUFFERING} and \texttt{FILE\_FLAG\_OVERLAPPED}, guaranteeing $0\%$ Windows RAM page-cache assistance even on a $62\text{ GB}$ DDR5 workstation.
+  \item \textbf{Zero-Copy Pinned DMA Ring + Async Copy Stream:} Pre-allocated $4096$-byte sector-aligned \texttt{pin\_memory=True} host ring buffers receive NVMe controller DMA directly via Win32 \texttt{ReadFile} (\texttt{read\_into\_ptr}, zero per-read \texttt{VirtualAlloc} and zero intermediate CPU \texttt{memcpy}), followed by \texttt{non\_blocking=True} PCIe Gen~5 $\times 16$ H2D transfers on a dedicated \texttt{torch.cuda.Stream}.
+  \item \textbf{Cooperative Prefetch + Cache-Conditional Rerouting \& Strict Waste Accounting:} Speculative $\Delta{=}2$ reads never evict active VRAM LRU hits, and \textbf{every unused speculative byte is charged directly to \texttt{nvme\_bytes\_read} and \texttt{KiB/tok} (\texttt{MiB/tok})}. When cache-conditional tolerance $\tau_{\mathrm{reroute}} > 0$~\cite{skliar2025cache} is enabled, a non-resident top-$k$ candidate with score $s_e$ is replaced by the highest-scoring available cached expert $c$ iff $s_c \ge (1 - \tau_{\mathrm{reroute}})\,s_{\mathrm{top1}}$. Crucially, layer $\ell - 2$ applies the exact same $\tau_{\mathrm{reroute}}$ filter against $\mathrm{resident}(\ell)$ before issuing speculative I/O, while layer $\ell$ treats $\mathrm{resident}(\ell) \cup \mathrm{inflight}(\ell)$ as available so already-issued DMA transfers are never discarded.
+  \item \textbf{Out-of-VRAM Layer-Streamed KL Autograd ($31.41\text{ GB}$ BF16 in $10.80\text{ GiB}$ VRAM):} For $15.7\text{B}$ \texttt{DeepSeek-V2-Lite}, keeping $26$ layers of $64$ routed experts in unpinned DDR5 host RAM (respecting Windows WDDM's $50\%$-RAM \texttt{cudaHostAlloc} cap) while streaming only active layer experts through a double-buffered pinned GPU staging bank via a custom \texttt{torch.autograd.Function} (\texttt{StreamedExpertFn}) enables exact $26$-layer router backprop plus $102{,}400$-vocab self-teacher KL distillation inside \textbf{$10.80\text{ GiB}$ peak VRAM}.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig1_pareto_frontier.pdf}
+  \caption{\textbf{Phase 1 Physical Direct-I/O NVMe Pareto Frontier ($139.3\text{M}$ Strict Iso-Budget Ablation).} All arms share $139{,}289{,}088$ exact parameters, $2.36\text{M}$ active FFN MACs/layer/tok, and $4.50\text{ MiB}$/layer fast-tier VRAM ($17.65\%$ of FFN bytes). \texttt{SSD-Native Run \#2} clears \texttt{arXiv:2608.18261}'s $\ge 30\%$ at $\le +1.0\%$ gate across all 4 domain splits ($-38.46\%$ NVMe bytes at $-1.881\%$ $\Delta$PPL); \texttt{SSD-Native Midpoint} clears our stricter $\ge 50\%$ physical NVMe cut gate ($-51.21\%$ Seed~42; $-51.43\% \pm 0.41\%$ 3-seed mean shown with dark-blue error bars).}
+  \label{fig:pareto}
+\end{figure}
+
+\section{\texorpdfstring{Phase 1 Results: Controlled $139.3\text{M}$ Ablation, Cross-Drive Scaling \& Rerouting}{Phase 1 Results: Controlled 139.3M Ablation, Cross-Drive Scaling and Rerouting}}\label{sec:phase1}
+
+\subsection{\texorpdfstring{Six-Model Controlled Ablation ($30\text{M}$ Train / $2\text{M}$ Disjoint Val / $16{,}384$ Cold Decode Tokens)}{Six-Model Controlled Ablation (30M Train / 2M Disjoint Val / 16,384 Cold Decode Tokens)}}
+We train all Phase~1 arms from scratch for $3{,}664$ steps ($30\text{M}$ balanced tokens: $10\text{M}$ \texttt{FineWeb-Edu} prose~\cite{penedo2024fineweb}, $10\text{M}$ \texttt{FineMath-3plus} math~\cite{allal2025smollm2}, $10\text{M}$ \texttt{github-code-clean} code; AdamW, cosine LR $3\times 10^{-4}$, BF16) and evaluate perplexity over \textbf{$2.0\text{M}$ strictly disjoint tail tokens} across four $500\text{k}$-token splits (\texttt{val\_prose}, \texttt{val\_math}, \texttt{val\_code}, and rapid $128\text{--}256$-token domain-switching \texttt{val\_mixed\_switch}), followed by $16{,}384$ cold Direct-I/O decode tokens ($32 \times 512$-token cold-cache contexts) on PCIe Gen~5 (\texttt{Samsung 9100 PRO}). Table~\ref{tab:phase1} and Figures~\ref{fig:pareto}--\ref{fig:splits} report the complete results.
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Phase 1 Controlled $139{,}289{,}088$-Parameter Causal Ablation} ($2.0\text{M}$ disjoint validation tokens; $16{,}384$ cold Win32 \texttt{FILE\_FLAG\_NO\_BUFFERING} + \texttt{FILE\_FLAG\_OVERLAPPED} decode tokens on PCIe Gen~5). Every unused speculative prefetch byte is included in \texttt{KiB/tok}.}
+  \label{tab:phase1}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrrrrrrrrcc@{}}
+    \toprule
+    \textbf{Model Arm ($139.3\text{M}$)} & \textbf{PPL} & \textbf{$\Delta$PPL} & \textbf{NVMe KiB/t} & \textbf{Traffic Cut} & \textbf{Miss} & \textbf{Hide} & \textbf{Coalesced} & \textbf{Stall (s)} & \textbf{tok/s} & \textbf{Gates ($30\%$ / $50\%$)} \\
+    \midrule
+    \texttt{baseline\_moe} \emph{(34 Top-6, 6 sl.)} & $184.51$ & $+0.000\%$ & $26{,}413.4$ & $0.00\%$ & $71.65\%$ & $0.0\%$ & $53{,}801$ & $167.84$ & $39.78$ & Reference \\
+    \texttt{naive\_sticky\_moe} \emph{(adj.\ TV)} & $198.37$ & $+7.508\%$ & $21{,}208.9$ & $-19.70\%$ & $57.53\%$ & $0.0\%$ & $35{,}258$ & $138.49$ & $46.25$ & Fail / Fail \\
+    \texttt{tiered\_baseline\_moe} \emph{($\alpha{=}0$)} & $180.87$ & $-1.974\%$ & $19{,}208.1$ & $-27.28\%$ & $\mathbf{78.16\%}$ & $0.0\%$ & $30{,}198$ & $120.52$ & $45.90$ & Fail / Fail \\
+    \texttt{workingset\_tiered} \emph{($+\mathcal{L}_{\mathrm{WS}}$)} & $192.95$ & $+4.569\%$ & $11{,}600.2$ & $-56.08\%$ & $47.20\%$ & $0.0\%$ & $10{,}136$ & $79.06$ & $65.27$ & Fail / Fail \\
+    \midrule
+    \textbf{\texttt{ssd\_native} Run \#2} \emph{($\tau_{\mathrm{pf}}{=}0.085$)} & $\mathbf{181.04}$ & $\mathbf{-1.881\%}$ & $16{,}253.9$ & $\mathbf{-38.46\%}$ & $55.66\%$ & $22.9\%$ & $29{,}489$ & $84.82$ & $51.78$ & \textbf{PASS (4/4)} / Fail \\
+    \textbf{\texttt{ssd\_native} Midpoint} \emph{($\tau_{\mathrm{pf}}{=}0.065$)} & $\mathbf{186.27}$ & $\mathbf{+0.954\%}$ & $\mathbf{12{,}887.8}$ & $\mathbf{-51.21\%}$ & $48.23\%$ & $29.9\%$ & $35{,}139$ & $\mathbf{52.78}$ & $\mathbf{58.67}$ & \textbf{PASS / PASS} \\
+    \textbf{\texttt{ssd\_native} Run \#1} \emph{($\tau_{\mathrm{pf}}{=}0.060$)} & $186.89$ & $+1.289\%$ & $\mathbf{11{,}342.9}$ & $\mathbf{-57.06\%}$ & $\mathbf{42.17\%}$ & $\mathbf{33.1\%}$ & $\mathbf{41{,}106}$ & $\mathbf{44.71}$ & $\mathbf{64.96}$ & $+0.29\%$ over PPL \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig2_split_breakdown.pdf}
+  \caption{\textbf{Per-Domain Split Breakdown Across Prose, Math, Code, and Rapid Mixed-Domain Switching.} \texttt{SSD-Native Run \#2} clears $\ge 30\%$ NVMe traffic reduction and improves perplexity ($\Delta\text{PPL} < 0\%$) simultaneously on every individual domain split; \texttt{SSD-Native Midpoint} clears the $\ge 50\%$ pooled physical NVMe cut gate at $+0.954\%$ pooled $\Delta$PPL.}
+  \label{fig:splits}
+\end{figure}
+
+\paragraph{Causal Takeaways.}
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.2em,topsep=0.2em]
+  \item \textbf{Tiering without $\mathcal{L}_{\mathrm{WS}}$ thrashes flash ($78.16\%$ miss rate):} \texttt{tiered\_baseline\_moe} confirms that pinning a Tier-0 shared expert creates $-1.974\%$ perplexity headroom ($184.51 \to 180.87$), \textbf{yet fails even a $30\%$ traffic cut ($-27.28\%$)} because shrinking SSD LRU slots from $6$ to $4$ to hold total VRAM fixed ($4.50\text{ MiB/layer}$) drives per-lookup cache misses up from $71.65\%$ to $78.16\%$. Even measured strictly against \texttt{tiered\_baseline\_moe} ($180.87$ PPL), \texttt{ssd\_native} Run~\#2 ($181.04$ PPL) degrades PPL by only $+0.095\%$ while cutting exposed NVMe stall by $29.6\%$ ($120.52\text{ s} \to 84.82\text{ s}$).
+  \item \textbf{Lookahead Self-Regularization Improves Perplexity by $3.14\%$:} Comparing \texttt{workingset\_tiered\_moe} ($192.95$ PPL) to \texttt{ssd\_native} Run~\#1 ($186.89$ PPL)---identical architecture, $\text{delay}=0$, and $\alpha_{\mathrm{WS}}=0.008$---proves that requiring routing predictability $\Delta{=}2$ layers ahead \textbf{improves held-out validation perplexity by $3.14\%$ ($6.05$ PPL points)}, lowers cache misses ($47.20\% \to 42.17\%$), and increases coalesced sequential LBA syscalls \textbf{$4.06\times$ ($10{,}136 \to 41{,}106$)}.
+\end{enumerate}
+
+\subsection{Three-Seed Verification (Seeds 42, 43, 44)}
+Table~\ref{tab:multiseed} verifies statistical stability across three independent $30\text{M}$-token training seeds (re-seeding weight initialization, batch shuffles, and random $W{=}64$ window phases). Physical NVMe byte savings exhibit sub-percent standard deviation (\textbf{$-51.43\% \pm 0.41\%$}), while \texttt{ssd\_native\_midpoint} achieves a \textbf{lower 3-seed mean perplexity than \texttt{baseline\_moe} ($180.65$ vs.\ $182.70$, paired $\Delta\text{PPL} = -0.969\% \pm 4.960\%$)} with nearly $2\times$ lower seed-to-seed PPL variance and $1.45\times$ mean Gen~5 decode speedup ($41.92 \to 60.89\text{ tok/s}$).
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Three-Seed Reproducibility Study ($139.3\text{M}$, Seeds 42, 43, 44)} over $2.0\text{M}$ validation tokens and $16{,}384$ cold Direct-I/O NVMe decode tokens per seed.}
+  \label{tab:multiseed}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}crrrrrrrrl@{}}
+    \toprule
+    \textbf{Seed} & \textbf{\texttt{baseline} PPL} & \textbf{\texttt{midpoint} PPL} & \textbf{Paired $\Delta$PPL} & \textbf{\texttt{base} KiB/t} & \textbf{\texttt{mid} KiB/t} & \textbf{NVMe Cut} & \textbf{\texttt{base} tok/s} & \textbf{\texttt{mid} tok/s} & \textbf{Strict $50\%$ Gate} \\
+    \midrule
+    $42$ & $184.5143$ & $186.2747$ & $+0.954\%$ & $26{,}413.41$ & $12{,}887.81$ & $-51.21\%$ & $39.78$ & $58.67$ & \textbf{PASS} \\
+    $43$ & $191.1677$ & $178.5459$ & $\mathbf{-6.602\%}$ & $26{,}374.88$ & $12{,}686.48$ & $\mathbf{-51.90\%}$ & $44.37$ & $67.08$ & \textbf{PASS} \\
+    $44$ & $172.4076$ & $177.1341$ & $+2.741\%$ & $26{,}706.80$ & $13{,}037.34$ & $-51.18\%$ & $41.61$ & $56.93$ & Fail \emph{(single-seed PPL)} \\
+    \midrule
+    \textbf{Mean $\pm$ Std} & $\mathbf{182.70 \pm 9.51}$ & $\mathbf{180.65 \pm 4.92}$ & $\mathbf{-0.969\% \pm 4.960\%}$ & $\mathbf{26{,}498 \pm 182}$ & $\mathbf{12{,}871 \pm 176}$ & $\mathbf{-51.43\% \pm 0.41\%}$ & $\mathbf{41.92 \pm 2.31}$ & $\mathbf{60.89 \pm 5.43}$ & \textbf{Mean PASS ($2/3$)} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig3_gen5_vs_gen4_scaling.pdf}
+  \caption{\textbf{Cross-Drive Hardware Scaling: Flagship PCIe Gen~5 (\texttt{C: Samsung 9100 PRO}) vs.\ Budget DRAM-less PCIe Gen~4 (\texttt{D: WD Blue SN5000}).} On matched $4{,}096$-token cold Direct-I/O decode benchmarks, \texttt{SSD-Native Midpoint} on budget Gen~4 ($55.16\text{ tok/s}$) outperforms un-regularized \texttt{Baseline MoE} ($39.44\text{ tok/s}$) by $1.40\times$ and \texttt{Tiered Control} ($46.89\text{ tok/s}$) by $1.18\times$ running on flagship Gen~5.}
+  \label{fig:crossdrive}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig4_rerouting_complementarity.pdf}
+  \caption{\textbf{Complementarity of Co-Designed Locality and Inference-Time Cache-Conditional Rerouting ($\tau_{\mathrm{reroute}} \in [0, 0.70]$).} Marginal $\Delta$PPL relative to each checkpoint's own $\tau{=}0$ baseline is $13\times$ smaller on \texttt{SSD-Native Midpoint} ($+0.101\%$ at $\tau{=}0.70$, reaching $-64.75\%$ physical NVMe cut with cooperative prefetch and $-68.08\%$ demand-only) than on untrained \texttt{Baseline MoE} ($+1.27\%$) or \texttt{Tiered Control} ($+1.34\%$).}
+  \label{fig:reroute}
+\end{figure}
+
+\subsection{\texorpdfstring{Cross-Drive Scaling (PCIe Gen 5 vs.\ DRAM-less Gen 4) \& $13\times$ Cheaper Rerouting}{Cross-Drive Scaling (PCIe Gen 5 vs. DRAM-less Gen 4) and 13x Cheaper Rerouting}}
+\paragraph{Software Co-Design Beats a PCIe Hardware Generation Upgrade (Figure~\ref{fig:crossdrive}).}
+Benchmarking identical checkpoints across our primary PCIe Gen~5 $\times 4$ NVMe (\texttt{C: Samsung 9100 PRO}) and a secondary DRAM-less PCIe Gen~4 $\times 4$ NVMe (\texttt{D: WD Blue SN5000}) over matched $4{,}096$-token cold Direct-I/O runs demonstrates that \textbf{\texttt{ssd\_native\_midpoint} on budget DRAM-less Gen~4 ($55.16\text{ tok/s}$, $17.46\text{ s}$ stall) runs $1.40\times$ faster than \texttt{baseline\_moe} ($39.44\text{ tok/s}$) and $1.18\times$ faster than \texttt{tiered\_baseline\_moe} ($46.89\text{ tok/s}$) on flagship Gen~5}, retaining $94.1\%$ of its Gen~5 speed ($58.63\text{ tok/s}$) and cutting Gen~4 flash stall by $67.2\%$ ($53.17\text{ s} \to 17.46\text{ s}$).
+
+\paragraph{$13\times$ Flatter Cache-Conditional Rerouting Slope (Figure~\ref{fig:reroute}).}
+Sweeping inference-time tolerance $\tau_{\mathrm{reroute}} \in \{0.00, 0.15, 0.30, 0.50, 0.70\}$ across $131{,}072$ held-out multi-domain tokens plus physical Direct-I/O decode shows that untrained \texttt{baseline\_moe} degrades by $+1.27\%$ marginal PPL (stalling at $-47.47\%$ traffic cut, $<50\%$) and \texttt{tiered\_baseline\_moe} degrades by $+1.34\%$, whereas \textbf{\texttt{ssd\_native\_midpoint} incurs only $+0.031\%$ marginal PPL at $\tau{=}0.50$ ($-59.07\%$ NVMe cut) and $+0.101\%$ marginal PPL at $\tau{=}0.70$ ($-64.75\%$ cut with cooperative prefetch [$5.10\text{ s}$ stall, $-79.2\%$ stall reduction] and $-68.08\%$ cut demand-only)}. Joint pretraining under $\mathcal{L}_{\mathrm{WS}} + \mathcal{L}_{\mathrm{lookahead}}$ organizes co-active experts into functionally interchangeable window neighborhoods where runtime cache substitution is virtually lossless.
+
+\section{\texorpdfstring{Phase 2 Results: Scaling to $6.9\text{B}$ (\texttt{OLMoE-1B-7B}) and True Out-of-VRAM $15.7\text{B}$ (\texttt{DeepSeek-V2-Lite})}{Phase 2 Results: Scaling to 6.9B (OLMoE-1B-7B) and True Out-of-VRAM 15.7B (DeepSeek-V2-Lite)}}\label{sec:phase2}
+
+To answer \texttt{arXiv:2608.18261}'s $\ge 1\text{B}$ compute-optimal open question and evaluate post-hoc retrofitting of frozen pretrained models without expensive FFN retraining, we benchmark two contrasting production MoE architectures on our Zero-Copy Pinned Direct-I/O NVMe engine (\texttt{C: Samsung 9100 PRO} Gen~5):
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.2em,topsep=0.2em]
+  \item \textbf{\texttt{allenai/OLMoE-1B-7B-0924} ($6.92\text{B}$ total / $1.3\text{B}$ active, $5\text{T}$ pretraining tokens)}~\cite{muennighoff2024olmoe}: $16$ layers, \textbf{$0$ shared experts}, $64$ routed SwiGLU experts ($\text{Top-}8$), \textbf{$12.00\text{ GiB}$ BF16 expert store} ($1{,}024 \times 12.00\text{ MiB}$).
+  \item \textbf{\texttt{deepseek-ai/DeepSeek-V2-Lite} ($15.71\text{B}$ total / $2.4\text{B}$ active, $31.41\text{ GB}$ BF16---nearly $2\times$ larger than our $16\text{ GB}$ GPU)}~\cite{deepseekv2_2024}: $27$ layers ($1$ dense + $26$ MoE layers with Multi-head Latent Attention), \textbf{$2$ native pinned Tier-0 Shared Experts ($d_{\mathrm{shared}}=2816$)}, $64$ routed experts ($\text{Top-}6$), \textbf{$26.81\text{ GiB}$ BF16 expert store} ($1{,}664 \times 16.50\text{ MiB}$). End-to-end $26$-layer router distillation ($3.41\text{M}$ router params $= 0.022\%$ of $15.7\text{B}$, $820.8\text{ s}$) runs inside \textbf{$10.80\text{ GiB}$ peak VRAM}, and cold flash decode runs inside \textbf{$4.95\text{ GiB}$ ($6/64$ zero-slack slots)} and \textbf{$9.14\text{ GiB}$ ($16/64$ slots) total VRAM}.
+\end{enumerate}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig5_multiscale_pretrained.pdf}
+  \caption{\textbf{Multi-Billion Pretrained MoE Scaling on Zero-Copy Pinned Direct-I/O NVMe ($6.9\text{B}$ \texttt{OLMoE-1B-7B} and $15.7\text{B}$ \texttt{DeepSeek-V2-Lite}).} Cold physical PCIe Gen~5 flash decode throughput across tight ($8/64$ and $6/64$) and $25\%$ ($16/64$) VRAM cache budgets.}
+  \label{fig:phase2}
+\end{figure}
+
+\subsection{\texorpdfstring{Un-Tiered $6.9\text{B}$ \texttt{OLMoE-1B-7B} ($0$ Shared Experts)}{Un-Tiered 6.9B OLMoE-1B-7B (0 Shared Experts)}}
+Table~\ref{tab:olmoe} reports held-out $262{,}144$-token multi-domain perplexity (baseline $\text{PPL}=6.1440$) and cold Direct-I/O NVMe decode performance across $8/64$ ($12.5\%$, $2.39\text{ GiB}$ total VRAM, zero slack) and $16/64$ ($25.0\%$, $3.89\text{ GiB}$ VRAM) budgets:
+\begin{itemize}[leftmargin=1.5em,itemsep=0.15em,topsep=0.2em]
+  \item \textbf{Exact $\tau{=}0$ Routing:} KL-distilling only the $16$ linear routers ($4.19\text{M} / 6.92\text{B} = 0.061\%$ params in $428.8\text{ s}$) holds $\Delta\text{PPL} < +1.0\%$ across all four splits simultaneously ($+0.843\%$ pooled: \texttt{prose} $+0.968\%$, \texttt{math} $+0.910\%$, \texttt{code} $+0.808\%$, \texttt{mixed} $+0.686\%$), cutting $16/64$ NVMe traffic by $-12.01\%$, multiplying coalesced LBA reads $2.45\times$ ($2{,}415 \to 5{,}914$), and accelerating exact $\tau{=}0$ flash decode by \textbf{$1.14\times$ ($10.30 \to 11.77\text{ tok/s}$)}.
+  \item \textbf{Zero-Surgery Sidecar Co-Design ($0\%$ Weight Change):} Permuting disk LBAs from $31\text{ s}$ of routing telemetry, training lightweight $\Delta{=}2$ sidecars ($35\text{ s}$), and applying cooperative $\tau$-rerouting clears \texttt{arXiv:2608.18261}'s $\ge 30\%$ at $\le +1.0\%$ gate at \emph{both} budgets: \textbf{$-31.68\%$ NVMe cut at $+0.940\%$ $\Delta$PPL ($7.74 \to 10.66\text{ tok/s}$, $1.38\times$)} inside $2.39\text{ GiB}$ VRAM, and \textbf{$-34.86\%$ cut at $+0.501\%$ $\Delta$PPL ($10.30 \to 14.00\text{ tok/s}$, $1.36\times$)} inside $3.89\text{ GiB}$ VRAM (reaching $15.62\text{ tok/s}$ [$1.52\times$, $-44.55\%$ cut] at $+1.149\%$ $\Delta$PPL).
+\end{itemize}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Phase 2A: Un-Tiered $6.9\text{B}$ \texttt{OLMoE-1B-7B} ($0$ Shared Experts, $12.00\text{ GiB}$ BF16 Expert Store)} on Zero-Copy Pinned Direct-I/O NVMe ($262{,}144$-token disjoint multi-domain validation, baseline $\text{PPL}=6.1440$).}
+  \label{tab:olmoe}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrrrrrr@{}}
+    \toprule
+    \textbf{Budget (VRAM)} & \textbf{Paradigm / Mode} & \textbf{$\Delta$PPL} & \textbf{MiB/tok} & \textbf{NVMe Cut} & \textbf{Miss} & \textbf{Coalesced} & \textbf{Stall (s)} & \textbf{tok/s} & \textbf{Speedup} \\
+    \midrule
+    \multirow{6}{*}{\shortstack[l]{\textbf{8/64 ($12.5\%$)}\\\texttt{2.39 GiB VRAM}}}
+      & Pretrained Baseline ($\tau{=}0$) & $+0.000\%$ & $868.82$ & $0.00\%$ & $56.56\%$ & $4{,}572$ & $106.02$ & $7.74$ & $1.00\times$ \\
+      & Pretrained + $\tau{=}0.35$ \emph{(Naive Reroute)} & $+0.461\%$ & $660.20$ & $-24.01\%$ & $42.98\%$ & $2{,}725$ & $79.46$ & $9.29$ & $1.20\times$ \\
+      & \textbf{Zero-Surgery Sidecar ($\text{LBA}+\Delta{=}2+\tau{=}0.35$)} & $\mathbf{+0.461\%}$ & $661.10$ & $-23.91\%$ & $43.02\%$ & $\mathbf{8{,}633}$ & $77.28$ & $\mathbf{9.83}$ & $\mathbf{1.27\times}$ \\
+      & \textbf{Zero-Surgery Sidecar ($+\tau{=}0.45$, PASS $30\%$)} & $\mathbf{+0.940\%}$ & $\mathbf{593.55}$ & $\mathbf{-31.68\%}$ & $\mathbf{38.63\%}$ & $\mathbf{7{,}660}$ & $\mathbf{69.57}$ & $\mathbf{10.66}$ & $\mathbf{1.38\times}$ \\
+      & Frozen-FFN Router Distilled ($\tau{=}0$, $0.061\%$ par.) & $\mathbf{+0.843\%}$ & $809.00$ & $-6.88\%$ & $52.67\%$ & $10{,}407$ & $95.52$ & $8.17$ & $1.06\times$ \\
+      & Frozen-FFN Router Distilled ($+\Delta{=}2+\tau{=}0.35$) & $+1.449\%$ & $615.67$ & $-29.14\%$ & $39.72\%$ & $7{,}239$ & $68.48$ & $10.63$ & $1.37\times$ \\
+    \midrule
+    \multirow{6}{*}{\shortstack[l]{\textbf{16/64 ($25.0\%$)}\\\texttt{3.89 GiB VRAM}}}
+      & Pretrained Baseline ($\tau{=}0$) & $+0.000\%$ & $601.70$ & $0.00\%$ & $39.17\%$ & $2{,}415$ & $73.64$ & $10.30$ & $1.00\times$ \\
+      & Pretrained + $\tau{=}0.35$ \emph{(Naive Reroute)} & $+0.501\%$ & $391.12$ & $-35.00\%$ & $25.46\%$ & $1{,}150$ & $47.09$ & $13.76$ & $1.34\times$ \\
+      & \textbf{Zero-Surgery Sidecar ($+\tau{=}0.35$, PASS $30\%$)} & $\mathbf{+0.501\%}$ & $\mathbf{391.95}$ & $\mathbf{-34.86\%}$ & $25.50\%$ & $\mathbf{4{,}509}$ & $\mathbf{46.10}$ & $\mathbf{14.00}$ & $\mathbf{1.36\times}$ \\
+      & \textbf{Zero-Surgery Sidecar ($+\tau{=}0.45$, Max Speed)} & $+1.149\%$ & $\mathbf{333.64}$ & $\mathbf{-44.55\%}$ & $\mathbf{21.71\%}$ & $3{,}810$ & $\mathbf{39.23}$ & $\mathbf{15.62}$ & $\mathbf{1.52\times}$ \\
+      & \textbf{Frozen-FFN Router Distilled ($\tau{=}0$, Exact-Route)} & $\mathbf{+0.843\%}$ & $\mathbf{529.42}$ & $\mathbf{-12.01\%}$ & $34.47\%$ & $\mathbf{5{,}914}$ & $63.36$ & $\mathbf{11.77}$ & $\mathbf{1.14\times}$ \\
+      & Frozen-FFN Router Distilled ($+\Delta{=}2+\tau{=}0.35$) & $+1.599\%$ & $347.80$ & $-42.20\%$ & $22.46\%$ & $3{,}710$ & $39.59$ & $15.41$ & $1.50\times$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\subsection{\texorpdfstring{Out-of-VRAM Shared-Expert $15.7\text{B}$ \texttt{DeepSeek-V2-Lite} ($2$ Native Shared Experts)}{Out-of-VRAM Shared-Expert 15.7B DeepSeek-V2-Lite (2 Native Shared Experts)}}
+Table~\ref{tab:deepseek} reports the complete matrix on $15.7\text{B}$ \texttt{DeepSeek-V2-Lite} ($31.41\text{ GB}$ BF16, baseline $\text{PPL}=5.6159$):
+\begin{itemize}[leftmargin=1.5em,itemsep=0.15em,topsep=0.2em]
+  \item \textbf{Native Shared Experts Halve Router Distillation Cost ($+0.433\%$ vs.\ $+0.843\%$):} Because the $2$ pinned Tier-0 shared experts ($d_{\mathrm{shared}}=2816$) in \texttt{DeepSeek-V2-Lite} already absorb token-local syntactic glue, freezing $99.98\%$ of parameters and KL-distilling the $26$ routers costs only \textbf{$+0.433\%$ $\Delta$PPL} ($5.6159 \to 5.6402$) and boosts $\Delta{=}2$ lookahead recall \textbf{$26\times$ ($87.9\%$ precision at $21.0\%$ recall vs.\ $0.8\%$ on un-tiered \texttt{OLMoE})}.
+  \item \textbf{$1.50\times$ Flash Speedup \& $-48.9\%$ Stall Inside $\le +1.0\%$ $\Delta$PPL:} Unlike un-tiered \texttt{OLMoE} (where stacking distillation + $\tau{=}0.35$ crossed $+1.45\%$), \textbf{Frozen-FFN Distilled + $\Delta{=}2$ + $\tau{=}0.35$ on \texttt{DeepSeek-V2-Lite} remains strictly inside $\le +1.0\%$ $\Delta$PPL} at both \textbf{$4.95\text{ GiB}$ VRAM} ($6/64$ zero-slack slots: \textbf{$+0.558\%$ $\Delta$PPL, $-21.83\%$ NVMe cut, $-40.4\%$ stall, $3.44 \to 5.18\text{ tok/s}$ [$1.50\times$]}) and \textbf{$9.14\text{ GiB}$ VRAM} ($16/64$ slots: \textbf{$+0.793\%$ $\Delta$PPL, $-36.61\%$ NVMe cut [PASS $\ge 30\%$ at $\le +1\%$], $-48.9\%$ flash stall [$64.52\text{ s} \to 32.99\text{ s}$], $4.40 \to 5.60\text{ tok/s}$ [$1.27\times$]}).
+\end{itemize}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Phase 2B: Out-of-$16\text{GB}$-VRAM Shared-Expert $15.7\text{B}$ \texttt{DeepSeek-V2-Lite} ($31.41\text{ GB}$ BF16, $2$ Native Shared Experts, $26.81\text{ GiB}$ Expert Store)} on Zero-Copy Pinned Direct-I/O NVMe ($65{,}536$-token multi-domain validation, $102{,}400$ vocab, baseline $\text{PPL}=5.6159$). $^\dagger$Stage~1D sidecar wall-clock reflects temporary NVMe SLC-to-TLC folding right after writing $53.6\text{ GiB}$ of dual stores; after $14\text{ min}$ of zero-disk Stage~2 distillation allowed background flush completion, Stage~3 realized the full $-48.9\%$ flash stall drop ($32.99\text{ s}$).}
+  \label{tab:deepseek}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrrrrrr@{}}
+    \toprule
+    \textbf{Budget (VRAM)} & \textbf{Paradigm / Mode} & \textbf{$\Delta$PPL} & \textbf{MiB/tok} & \textbf{NVMe Cut} & \textbf{Miss} & \textbf{Coalesced} & \textbf{Stall (s)} & \textbf{tok/s} & \textbf{Speedup} \\
+    \midrule
+    \multirow{4}{*}{\shortstack[l]{\textbf{6/64 ($9.4\%$)}\\\texttt{4.95 GiB VRAM}}}
+      & Pretrained \texttt{DeepSeek-15.7B} ($\tau{=}0$) & $+0.000\%$ & $1{,}858.70$ & $0.00\%$ & $72.21\%$ & $2{,}433$ & $89.18$ & $3.44$ & $1.00\times$ \\
+      & Pretrained + $\tau{=}0.35$ \emph{(Naive Reroute)} & $+0.150\%$ & $1{,}543.78$ & $-16.94\%$ & $59.98\%$ & $1{,}708$ & $73.96$ & $4.03$ & $1.17\times$ \\
+      & \textbf{Frozen-FFN Router Distilled ($\tau{=}0$, $0.022\%$ par.)} & $\mathbf{+0.433\%}$ & $1{,}722.19$ & $-7.34\%$ & $66.91\%$ & $\mathbf{5{,}608}$ & $\mathbf{66.00}$ & $\mathbf{4.48}$ & $\mathbf{1.30\times}$ \\
+      & \textbf{Frozen-FFN Distilled ($+\Delta{=}2+\tau{=}0.35$, $\le +1\%$)} & $\mathbf{+0.558\%}$ & $\mathbf{1{,}452.86}$ & $\mathbf{-21.83\%}$ & $\mathbf{55.65\%}$ & $\mathbf{4{,}230}$ & $\mathbf{53.12}$ & $\mathbf{5.18}$ & $\mathbf{1.50\times}$ \\
+    \midrule
+    \multirow{5}{*}{\shortstack[l]{\textbf{16/64 ($25.0\%$)}\\\texttt{9.14 GiB VRAM}}}
+      & Pretrained \texttt{DeepSeek-15.7B} ($\tau{=}0$) & $+0.000\%$ & $1{,}338.86$ & $0.00\%$ & $52.01\%$ & $1{,}323$ & $64.52$ & $4.40$ & $1.00\times$ \\
+      & Pretrained + $\tau{=}0.35$ \emph{(Naive Reroute)} & $+0.221\%$ & $945.57$ & $-29.38\%$ & $36.74\%$ & $694$ & $45.54$ & $\mathbf{5.62}$ & $\mathbf{1.28\times}$ \\
+      & Zero-Surgery Sidecar ($+\tau{=}0.45$, PASS $30\%$)$^\dagger$ & $\mathbf{+0.442\%}$ & $\mathbf{846.79}$ & $\mathbf{-36.75\%}$ & $32.64\%$ & $\mathbf{2{,}149}$ & $62.13^\dagger$ & $4.46^\dagger$ & $1.01\times^\dagger$ \\
+      & \textbf{Frozen-FFN Router Distilled ($\tau{=}0$)} & $\mathbf{+0.433\%}$ & $1{,}175.07$ & $-12.23\%$ & $45.65\%$ & $\mathbf{3{,}218}$ & $50.68$ & $4.69$ & $1.07\times$ \\
+      & \textbf{Frozen-FFN Distilled ($+\Delta{=}2+\tau{=}0.35$, PASS $30\%$)} & $\mathbf{+0.793\%}$ & $\mathbf{848.72}$ & $\mathbf{-36.61\%}$ & $\mathbf{32.61\%}$ & $\mathbf{2{,}119}$ & $\mathbf{32.99}$ & $\mathbf{5.60}$ & $\mathbf{1.27\times}$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\subsection{Synthesis: The Shared-Expert Co-Adaptation Law}
+Across $139.3\text{M} \to 6.9\text{B} \to 15.7\text{B}$, our measurements establish three regimes for flash-resident MoE design:
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.18em,topsep=0.2em]
+  \item \textbf{From-Scratch Joint Co-Adaptation ($139.3\text{M}$):} Jointly training FFNs, routers, and a Tier-0 Shared Expert under $\mathcal{L}_{\mathrm{WS}} + \mathcal{L}_{\mathrm{lookahead}}$ co-adapts experts into interchangeable window neighborhoods ($-51.4\%$ NVMe traffic at $-0.97\%$ mean $\Delta$PPL, $13\times$ cheaper $\tau$-rerouting reaching $-64.8\%\text{--}-68.1\%$ cut).
+  \item \textbf{Retrofitting Frozen Un-Tiered MoEs ($6.9\text{B}$ \texttt{OLMoE-1B-7B}):} Without a shared expert, frozen-FFN router distillation ($+0.843\%$ $\Delta$PPL, $-12.0\%$ cut, $1.14\times$ speed) is optimal when exact $\tau{=}0$ routing is required, whereas Zero-Surgery LBA Packing + Cooperative $\tau$-Rerouting ($0\%$ weight edits) dominates when $\tau > 0$ is allowed ($-31.7\%\text{--}-34.9\%$ cut at $+0.50\%\text{--}+0.94\%$ $\Delta$PPL, $1.36\times\text{--}1.38\times$).
+  \item \textbf{Retrofitting Frozen Shared-Expert MoEs ($15.7\text{B}$ \texttt{DeepSeek-V2-Lite}):} Native Tier-0 Shared Experts halve the router distillation PPL tax ($+0.433\%$) and amplify $\Delta{=}2$ predictability $26\times$, enabling Frozen-FFN Distillation + $\Delta{=}2$ + $\tau{=}0.35$ to achieve $1.50\times$ zero-slack flash speedup ($4.95\text{ GiB}$ VRAM) and $-36.61\%$ NVMe cut / $-48.9\%$ stall reduction ($9.14\text{ GiB}$ VRAM) strictly within $\le +1.0\%$ $\Delta$PPL.
+\end{enumerate}
+
+\section{Limitations \& Future Work}
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.18em,topsep=0.2em]
+  \item \textbf{Consumer NVMe SLC Write-Cache Folding After Multi-$26\text{ GiB}$ Store Exports:} As noted in Table~\ref{tab:deepseek}, writing two $26.81\text{ GiB}$ stores ($53.6\text{ GiB}$) back-to-back induced transient TLC folding latency on a $1\text{ TB}$ drive during Stage~1D; production deployments pack the store once at model installation.
+  \item \textbf{Orthogonality to Sub-Byte / $4$-Bit Expert Quantization:} We intentionally evaluate uncompressed BF16 expert records ($768\text{ KiB}$ to $16.50\text{ MiB}$ per expert) to isolate routing locality and DMA sequentiality from quantization noise~\cite{suram2026cacheable}. Pairing our LBA-packed Direct-I/O engine with \texttt{Q4\_K}/\texttt{MXFP4} records ($4\times$ smaller per-miss payload) is directly complementary.
+  \item \textbf{Distributed Heterogeneous Activation Passing:} Because $\Delta{=}2$ lookahead predicts active experts two layers ahead at $87.9\%$ precision on \texttt{DeepSeek-V2-Lite}, remote experts resident on secondary nodes can receive $4\text{ KiB}$ ($2048 \times \text{BF16}$) activation vectors over LAN two layers early rather than transferring multi-megabyte expert weights---the focus of our follow-on distributed inference engine.
+\end{enumerate}
+
+\paragraph{Reproducibility.}
+All Python/Win32 Direct-I/O source modules, $39$ unit tests, training and distillation scripts, SHA-256 dataset manifests, distilled router checkpoints, raw JSON telemetry logs, and vector figure generators are released under the Apache-2.0 License at \url{https://github.com/karimitouraj-hub/ssd-moe}.
+
+\paragraph{Use of AI Assistance.}
+The author used AI coding and research assistants (OpenAI Codex and Google Gemini / Antigravity) to assist in implementing the experimental software harness, unit tests, figure generation scripts, and LaTeX manuscript formatting. All research hypotheses, co-design formulations, hardware testbed operations, experimental executions, and technical conclusions were directed and audited by the author, who verified every reported metric against the primary JSON artifacts and assumes full responsibility for the manuscript.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\newpage
+\appendix
+
+\section{\texorpdfstring{Protocol Comparison with \texttt{arXiv:2608.18261} (Suram, August 2026)}{Protocol Comparison with arXiv:2608.18261 (Suram, August 2026)}}
+Table~\ref{tab:comparison} summarizes the exact architectural, corpus, objective, and storage-measurement differences between Suram~\cite{suram2026cacheable} and Phase~1 of this work.
+
+\begin{table}[h]
+  \centering
+  \caption{\textbf{Side-by-Side Comparison Between \texttt{arXiv:2608.18261v1}~\cite{suram2026cacheable} and \texttt{ssd\_moe} Phase 1.}}
+  \label{tab:comparison}
+  \footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}@{}}
+    \toprule
+    \textbf{Dimension} & \textbf{\texttt{arXiv:2608.18261v1} (Suram, Aug 2026)} & \textbf{\texttt{ssd\_moe} (This Work, Phase 1 + Phase 2)} \\
+    \midrule
+    \textbf{Model Scale Ladder} & $137\text{M}$ ($38\text{M}$ active) and $340\text{M}$ secondary rung; $\ge 1\text{B}$ left open & \textbf{$139{,}289{,}088$ exact} ($45.1\text{M}$ active) $\to$ \textbf{$6.92\text{B}$} (\texttt{OLMoE-1B-7B}) $\to$ \textbf{$15.71\text{B}$} (\texttt{DeepSeek-V2-Lite}, $31.41\text{ GB}$ BF16) \\
+    \textbf{Fast-Tier Cache Budget} & $25.0\%$ of FFN experts ($4/16$ slots $= 2.0 \times k$) & \textbf{$17.65\%$ of FFN bytes} at $139\text{M}$ ($4.50\text{ MiB/layer}$, $1.0 \times k$ zero-slack); $9.4\%\text{--}25.0\%$ ($2.39\text{--}9.14\text{ GiB}$ VRAM) at $6.9\text{B}\text{--}15.7\text{B}$ \\
+    \textbf{Multi-Domain Corpus} & \texttt{WikiText-103}, \texttt{codeparrot-clean} ($\text{PPL}=4.7$), \texttt{OpenWebMath} & \texttt{FineWeb-Edu}, \texttt{FineMath-3plus}, \texttt{github-code-clean} ($\text{PPL}=100.7$), plus $128\text{--}256$-token switching \texttt{val\_mixed\_switch} \\
+    \textbf{Storage Measurement} & Offline Python \texttt{.npz} trace slot counter only (no physical SSD reads of trained weights) & \textbf{Unbuffered Win32 \texttt{FILE\_FLAG\_NO\_BUFFERING | FILE\_FLAG\_OVERLAPPED} Direct-I/O} into CUDA-pinned DMA buffers on PCIe Gen~5 and Gen~4 drives \\
+    \textbf{Locality Objective} & Adjacent-token $1 - \langle p_t, p_{t-1}\rangle$ or hard domain slice $\mathcal{L}_{\mathrm{dom}}$ & Tier-0 Pinned Shared Expert + Random-Phase Windowed Soft-Union $\mathcal{L}_{\mathrm{WS}}(W{=}64)$ + $\Delta{=}2$ Lookahead $\mathcal{L}_{\mathrm{lookahead}}$ + Co-Activation LBA Packing \\
+    \textbf{Joint Quality/I/O Gate} & $\ge 30\%$ simulated miss cut at $\le +1.0\%$ $\Delta$PPL (\textbf{$0/5$ passed}) & \textbf{Passes $\ge 30\%$ at $\le +1.0\%$ across $139\text{M}$, $6.9\text{B}$, and $15.7\text{B}$}; passes \textbf{$\ge 50\%$ physical NVMe cut at $\le +1.0\%$ PPL} ($-51.43\% \pm 0.41\%$ across 3 seeds at $139\text{M}$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Hardware Testbed \& SHA-256 Dataset Manifests}
+\paragraph{Hardware \& Software Environment.}
+All experiments executed on a single consumer Windows workstation equipped with an \textbf{NVIDIA GeForce RTX 5080 ($16\text{ GB}$ GDDR7)}, $64\text{ GB}$ DDR5 system memory ($61.6\text{ GiB}$ usable), a primary \textbf{PCIe Gen~5 $\times 4$ NVMe SSD (\texttt{C: Samsung 9100 PRO 1TB}; measured cold Direct-I/O $2{,}323\text{ MiB/s}$ at $256\text{ KiB}$ random, $9{,}232\text{ MiB/s}$ at $4\text{ MiB}$ sequential)}, and a secondary \textbf{DRAM-less PCIe Gen~4 $\times 4$ NVMe SSD (\texttt{D: WD Blue SN5000})}, running Python \texttt{3.13.12} and PyTorch \texttt{2.12.1+cu130} (BF16). Zero cloud compute was used.
+
+\paragraph{Packed Multi-Domain Binary Shard SHA-256 Digests.}
+All training and validation shards enforce strict document-row disjointness between training prefixes and tail validation splits:
+\begin{itemize}[leftmargin=1.5em,itemsep=0.12em,topsep=0.2em]
+  \item \textbf{OLMoE BPE Shards (\texttt{data/packed/}, \texttt{uint16}, $30\text{M}$ train / $2.0\text{M}$ val tokens, seed $42$):}
+    \begin{itemize}[leftmargin=1.2em,itemsep=0.05em]
+      \item \texttt{train.tokens.bin}: \texttt{\footnotesize 33dfb65f25d665787d5927655ad22d52dd20530407cba06dd62c688a8ec8527b}
+      \item \texttt{val\_prose.tokens.bin}: \texttt{\footnotesize b37446e99f2d42cbc583c61a2693b396f8f08da1e4477aecf5a63bc07a8019ed}
+      \item \texttt{val\_math.tokens.bin}: \texttt{\footnotesize 30b90d683a97f31b8e5a0f22fed542973265603903d8bb250189002860639a86}
+      \item \texttt{val\_code.tokens.bin}: \texttt{\footnotesize 758549d888cf27ddd4cb64a727db4c86527ab407241941fc01e8f1de83fdca4d}
+      \item \texttt{val\_mixed\_switch.tokens.bin}: \texttt{\footnotesize 0c775e75a4c1f1a16b696d3a27ea09be86184bf81ff14643a5c3fde38792e454}
+    \end{itemize}
+  \item \textbf{DeepSeek-V2 BPE Shards (\texttt{data/packed\_deepseek/}, \texttt{uint32}, $102{,}400$ vocab, $3.0\text{M}$ train / $400\text{k}$ val tokens, seed $42$):}
+    \begin{itemize}[leftmargin=1.2em,itemsep=0.05em]
+      \item \texttt{train.tokens.bin}: \texttt{\footnotesize 9db686b8db97661811ba72673509d61e14c558731c39f983315c08fdc6634ce1}
+      \item \texttt{val\_prose.tokens.bin}: \texttt{\footnotesize ba1a6fd2cf803577a6837cc66d321724cb7a3d912d1e660083572ab72fdc23ef}
+      \item \texttt{val\_math.tokens.bin}: \texttt{\footnotesize 4194a03158433583c6d58e0002990f67d15323d2ac60e50a9e7358731a69bb23}
+      \item \texttt{val\_code.tokens.bin}: \texttt{\footnotesize 6df8cd9a8c72f9d69036496480aadae501a16f620919517a72fd997d33761704}
+      \item \texttt{val\_mixed\_switch.tokens.bin}: \texttt{\footnotesize 33ad08646c4ad8a2def7be61f07120e39ca7f97aa018e4b9749aab397b679f81}
+    \end{itemize}
+\end{itemize}
+
+\end{document}

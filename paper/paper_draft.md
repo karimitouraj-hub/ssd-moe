@@ -1,6 +1,7 @@
 # Flash-Resident by Design: Co-Designing Mixture-of-Experts Architectures, Working-Set Objectives, and Zero-Copy Direct-I/O Streaming Across `139M`–`15.7B` Scales
 
-**Complete Technical Preprint & Reproducibility Package (`ssd_moe` v1.0 — Paper #1)**
+**Touraj Karimi** · Independent Researcher · `karimitouraj@gmail.com` · ORCID: [`0009-0000-1745-7857`](https://orcid.org/0009-0000-1745-7857)  
+**Code & Reproducibility Package:** [`https://github.com/karimitouraj-hub/ssd-moe`](https://github.com/karimitouraj-hub/ssd-moe) (`Apache-2.0`) · December 2026
 
 ---
 
@@ -192,4 +193,8 @@ All source modules, unit tests, SHA-256 dataset manifests, distilled router chec
 - **Phase 1 (`139.3M` Ablation, 3-Seed, Gen 4 vs Gen 5, $\tau$-Reroute):** `scripts/{prepare_data, run_ablation, run_controls_and_midpoint, run_cross_drive_bench, run_multiseed, run_reroute_sweep}.py`
 - **Phase 2A (`6.9B` `OLMoE-1B-7B`):** `scripts/{download_olmoe, verify_olmoe_parity, run_phase2_olmoe, complete_phase2_controls, run_phase2_sidecar}.py`
 - **Phase 2B (`15.7B` `DeepSeek-V2-Lite`):** `scripts/{download_deepseek, run_phase2_deepseek}.py`
-- **Figures & Standalone HTML Preprint:** `paper/{make_figures, build_html}.py` $\to$ `paper/paper_draft.html`, `paper/arxiv_2608_18261_comparison.html`
+- **Figures & Standalone HTML Preprint:** `paper/{make_figures, build_html, export_pdf_figures}.py` $\to$ `paper/paper_draft.html`, `paper/arxiv_2608_18261_comparison.html`, `paper/arxiv_submission/main.pdf`
+- **License:** Released under the `Apache-2.0` License at `https://github.com/karimitouraj-hub/ssd-moe`.
+
+### Use of AI Assistance
+The author used AI coding and research assistants (OpenAI Codex and Google Gemini / Antigravity) to assist in implementing the experimental software harness, unit tests, figure generation scripts, and manuscript formatting. All research hypotheses, co-design formulations, hardware testbed operations, experimental executions, and technical conclusions were directed and audited by the author, who verified every reported metric against the primary JSON artifacts and assumes full responsibility for the manuscript.

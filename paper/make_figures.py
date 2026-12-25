@@ -150,9 +150,14 @@ def make_fig1_pareto(data: dict) -> None:
         s_ppl = ms["summary"]["paired_delta_ppl_pct"]
         cx, cy = sx(s_cut["mean"]), sy(s_ppl["mean"])
         x1, x2 = sx(s_cut["mean"] - s_cut["std"]), sx(s_cut["mean"] + s_cut["std"])
-        y1, y2 = sy(s_ppl["mean"] - s_ppl["std"]), sy(s_ppl["mean"] + s_ppl["std"])
+        y_lo_val = max(y_min + 0.12, s_ppl["mean"] - s_ppl["std"])
+        y_hi_val = min(y_max - 0.12, s_ppl["mean"] + s_ppl["std"])
+        y1, y2 = sy(y_lo_val), sy(y_hi_val)
         svg.append(f'<line x1="{x1:.1f}" y1="{cy:.1f}" x2="{x2:.1f}" y2="{cy:.1f}" stroke="#1e3a8a" stroke-width="2"/>')
         svg.append(f'<line x1="{cx:.1f}" y1="{y1:.1f}" x2="{cx:.1f}" y2="{y2:.1f}" stroke="#1e3a8a" stroke-width="2"/>')
+        svg.append(f'<line x1="{cx-4:.1f}" y1="{y2:.1f}" x2="{cx+4:.1f}" y2="{y2:.1f}" stroke="#1e3a8a" stroke-width="2"/>')
+        if s_ppl["mean"] - s_ppl["std"] < y_min:
+            svg.append(f'<polygon points="{cx:.1f},{sy(y_min):.1f} {cx-4.5:.1f},{sy(y_min)-7:.1f} {cx+4.5:.1f},{sy(y_min)-7:.1f}" fill="#1e3a8a"/>')
 
     points = [
         ("baseline_moe (26.4 MiB/tok)", 0.0, 0.0, "#334155", 6.5, 10, -10, "start"),
@@ -160,7 +165,7 @@ def make_fig1_pareto(data: dict) -> None:
         ("tiered_baseline_moe (-27.3%, -1.97% | 78.2% miss)", data["tiered_baseline_moe"]["aggregate"]["traffic_reduction_pct"], data["tiered_baseline_moe"]["aggregate"]["delta_ppl_pct"], "#d97706", 6.5, -10, -10, "end"),
         ("workingset_tiered_moe (-56.1%, +4.57%)", data["workingset_tiered_moe"]["aggregate"]["traffic_reduction_pct"], data["workingset_tiered_moe"]["aggregate"]["delta_ppl_pct"], "#7c3aed", 6.5, -10, -10, "end"),
         ("SSD-Native Run #2 (-38.5%, -1.88% | PASS 30%)", p_r2["traffic_reduction_pct"], p_r2["delta_ppl_pct"], "#2563eb", 7.5, 8, 16, "start"),
-        ("SSD-Native Midpoint (-51.2%, +0.95% | PASS 50%)", p_mid["traffic_reduction_pct"], p_mid["delta_ppl_pct"], "#059669", 8.5, -14, 22, "end"),
+        ("SSD-Native Midpoint (-51.2%, +0.95% | PASS 50%)", p_mid["traffic_reduction_pct"], p_mid["delta_ppl_pct"], "#059669", 8.5, -18, 22, "end"),
         ("SSD-Native Run #1 (-57.1%, +1.29%)", p_r1["traffic_reduction_pct"], p_r1["delta_ppl_pct"], "#2563eb", 7.0, -10, -14, "end"),
     ]
 
@@ -265,12 +270,12 @@ def make_fig2_splits(data: dict) -> None:
 
 def make_fig3_cross_drive(data: dict) -> None:
     cd = data["cross_drive"]["results"]
-    w, h = 920, 480
+    w, h = 960, 480
     arms = [
         ("baseline_moe", "Baseline MoE\n(34 Top-6)"),
-        ("tiered_baseline_moe", "Tiered Control\n(1 Shared + 32 Top-4)"),
-        ("workingset_tiered_moe", "Working-Set Only\n(+L_WS, No Lookahead)"),
-        ("ssd_native_midpoint", "SSD-Native Midpoint\n(+L_WS + Δ=2 Prefetch)"),
+        ("tiered_baseline_moe", "Tiered Control\n(Shared + Top-4)"),
+        ("workingset_tiered_moe", "Working-Set\n(+L_WS Only)"),
+        ("ssd_native_midpoint", "SSD-Native\n(+L_WS + Δ=2)"),
     ]
 
     svg = [
@@ -283,7 +288,7 @@ def make_fig3_cross_drive(data: dict) -> None:
     ]
 
     # Panel A: Wall-clock tok/s
-    p1_l, p1_t, p1_w, p1_h = 64, 112, 375, 295
+    p1_l, p1_t, p1_w, p1_h = 64, 112, 396, 295
     svg.append(f'<text x="{p1_l + p1_w/2:.1f}" y="100" font-size="13.5" font-weight="700" text-anchor="middle" fill="#0f172a">(a) Cold Direct-I/O Throughput (tok/s) [Higher = Faster]</text>')
     for yv in [0, 15, 30, 45, 60, 70]:
         py = p1_t + p1_h - (yv / 70.0) * p1_h
@@ -307,7 +312,7 @@ def make_fig3_cross_drive(data: dict) -> None:
     svg.append(f'<rect x="{p1_l}" y="{p1_t}" width="{p1_w}" height="{p1_h}" fill="none" stroke="#334155" stroke-width="1.3"/>')
 
     # Panel B: Exposed NVMe I/O Stall Seconds (4,096 tokens)
-    p2_l, p2_t, p2_w, p2_h = 508, 112, 375, 295
+    p2_l, p2_t, p2_w, p2_h = 524, 112, 396, 295
     svg.append(f'<text x="{p2_l + p2_w/2:.1f}" y="100" font-size="13.5" font-weight="700" text-anchor="middle" fill="#0f172a">(b) Exposed NVMe I/O Stall Time (s / 4k tok) [Lower = Better]</text>')
     for yv in [0, 10, 20, 30, 40, 50, 60]:
         py = p2_t + p2_h - (yv / 60.0) * p2_h
@@ -384,7 +389,12 @@ def make_fig4_rerouting() -> bool:
         for x, y, tau in pts:
             svg.append(f'<circle cx="{sx(x):.1f}" cy="{sy(y):.1f}" r="5" fill="{col}" stroke="#fff" stroke-width="1.4"/>')
             if tau in (0.0, 0.5, 0.7):
-                svg.append(f'<text x="{sx(x)+5:.1f}" y="{sy(y)-7:.1f}" font-size="10" font-weight="600" fill="{col}">τ={tau:.2f}</text>')
+                if key == "ssd_native_midpoint_demand":
+                    svg.append(f'<text x="{sx(x)+4:.1f}" y="{sy(y)+14:.1f}" font-size="9.8" font-weight="600" fill="{col}">τ={tau:.2f}</text>')
+                elif key == "ssd_native_midpoint_prefetch":
+                    svg.append(f'<text x="{sx(x)-4:.1f}" y="{sy(y)-8:.1f}" font-size="9.8" font-weight="600" text-anchor="end" fill="{col}">τ={tau:.2f}</text>')
+                else:
+                    svg.append(f'<text x="{sx(x)+5:.1f}" y="{sy(y)-7:.1f}" font-size="10" font-weight="600" fill="{col}">τ={tau:.2f}</text>')
         svg.append(f'<line x1="{pad_l + 14}" y1="{ly}" x2="{pad_l + 38}" y2="{ly}" stroke="{col}" stroke-width="2.8"{d_attr}/>')
         svg.append(f'<text x="{pad_l + 45}" y="{ly + 4}" font-size="11.5" font-weight="600" fill="#0f172a">{_esc(title)}</text>')
         ly += 20
@@ -408,7 +418,7 @@ def make_fig5_pretrained_scaling() -> bool:
     osc = json.loads(ol_sc.read_text(encoding="utf-8"))
     ds = json.loads(ds_rep.read_text(encoding="utf-8"))
 
-    w, h = 940, 490
+    w, h = 940, 515
     svg = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" font-family="Segoe UI, Inter, Arial, sans-serif">',
         f'<rect width="{w}" height="{h}" fill="#ffffff"/>',
@@ -420,13 +430,13 @@ def make_fig5_pretrained_scaling() -> bool:
         ("#475569", "Pretrained Baseline (τ=0)"),
         ("#2563eb", "Frozen-FFN Router Distilled (τ=0, ≤+1% PPL)"),
         ("#059669", "Zero-Surgery Sidecar (LBA + Δ=2 + τ≤0.45, ≤+1% PPL)"),
-        ("#7c3aed", "Max-Throughput Stacked (τ=0.35..0.45)"),
+        ("#7c3aed", "Max-Throughput Stacked (Sidecar / Distilled + Δ=2 + τ)"),
     ]
-    lx = 48
-    for col, lbl in legends:
-        svg.append(f'<rect x="{lx}" y="66" width="13" height="13" rx="2" fill="{col}"/>')
-        svg.append(f'<text x="{lx + 18}" y="77" font-size="11.2" font-weight="600" fill="#1e293b">{_esc(lbl)}</text>')
-        lx += 218
+    for idx, (col, lbl) in enumerate(legends):
+        lx = 48 + (idx % 2) * 430
+        ly = 65 + (idx // 2) * 20
+        svg.append(f'<rect x="{lx}" y="{ly}" width="13" height="13" rx="2" fill="{col}"/>')
+        svg.append(f'<text x="{lx + 18}" y="{ly + 11}" font-size="11.5" font-weight="600" fill="#1e293b">{_esc(lbl)}</text>')
 
     groups = [
         (
@@ -461,13 +471,13 @@ def make_fig5_pretrained_scaling() -> bool:
             [
                 ds["stage1"]["nvme_pretrained"]["slots16_tau0"]["aggregate"]["wall_tok_per_sec"],
                 ds["distilled"]["nvme"]["slots16_demand"]["aggregate"]["wall_tok_per_sec"],
-                ds["stage1"]["nvme_sidecar"]["slots16_tau035"]["aggregate"]["wall_tok_per_sec"],
                 ds["stage1"]["nvme_sidecar"]["slots16_tau045"]["aggregate"]["wall_tok_per_sec"],
+                ds["distilled"]["nvme"]["slots16_tau035"]["aggregate"]["wall_tok_per_sec"],
             ],
         ),
     ]
 
-    p_l, p_t, p_w, p_h = 68, 110, 824, 305
+    p_l, p_t, p_w, p_h = 68, 124, 824, 315
     max_y = max(max(vals) for _, vals in groups) * 1.18
     max_tick = max(16, int(math.ceil(max_y / 2.0) * 2))
 
