@@ -1,8 +1,12 @@
 # Flash-Resident by Design (`ssd_moe`)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25641515.svg)](https://doi.org/10.5281/zenodo.25641515)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 **Co-Designing Mixture-of-Experts Architectures, Working-Set Objectives, and Zero-Copy Direct-I/O Streaming Across `139M`–`15.7B` Scales**
 
 **Author:** Touraj Karimi (Independent Researcher · `karimitouraj@gmail.com` · ORCID: [`0009-0000-1745-7857`](https://orcid.org/0009-0000-1745-7857))  
+**DOI:** [`10.5281/zenodo.25641515`](https://doi.org/10.5281/zenodo.25641515) (`https://zenodo.org/records/25641515`)  
 **License:** Apache-2.0 (`LICENSE`)  
 **Preprint Manuscript:** [`paper/arxiv_submission/main.pdf`](paper/arxiv_submission/main.pdf) · [`paper/paper_draft.html`](paper/paper_draft.html) · [`paper/arxiv_2608_18261_comparison.html`](paper/arxiv_2608_18261_comparison.html)
 
@@ -96,11 +100,13 @@ All commands use the project virtual environment (`Python 3.13`, `PyTorch 2.12+c
 ## Citation
 
 ```bibtex
-@article{karimi2026flashresident,
-  author  = {Karimi, Touraj},
-  title   = {Flash-Resident by Design: Co-Designing Mixture-of-Experts Architectures, Working-Set Objectives, and Zero-Copy Direct-I/O Streaming Across 139M--15.7B Scales},
-  journal = {arXiv preprint},
-  year    = {2026},
-  url     = {https://github.com/karimitouraj-hub/ssd-moe}
+@misc{karimi2026flashresident,
+  author    = {Karimi, Touraj},
+  title     = {Flash-Resident by Design: Co-Designing Mixture-of-Experts Architectures, Working-Set Objectives, and Zero-Copy Direct-I/O Streaming Across 139M--15.7B Scales},
+  publisher = {Zenodo},
+  year      = {2026},
+  month     = dec,
+  doi       = {10.5281/zenodo.25641515},
+  url       = {https://doi.org/10.5281/zenodo.25641515}
 }
 ```
