@@ -7,6 +7,7 @@ models/
 data/raw/
 data/packed/*.bin
 data/packed/smoke/
+data/packed_deepseek/*.bin
 *.nvme_experts
 *.bin
 *.pt

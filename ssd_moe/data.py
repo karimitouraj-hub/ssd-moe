@@ -38,7 +38,7 @@ def _switch_blocks(total, seed):
         total -= length
 
 
-def _documents(source, name, tokenizer, batch_size, *, train_stop=None):
+def _documents(source, name, tokenizer, batch_size, *, train_stop=None, eos_id=EOS_ID):
     """Read the tail backward by document. Keep token order within each document."""
     tail = train_stop is None
     row = source.metadata.num_rows if tail else -1
@@ -61,32 +61,32 @@ def _documents(source, name, tokenizer, batch_size, *, train_stop=None):
                 row += -1 if tail else 1
                 ids = doc.ids
                 if ids:
-                    ids.append(EOS_ID)
+                    ids.append(eos_id)
                     yield row, ids
 
 
-def _document(stream, name, remaining):
+def _document(stream, name, remaining, *, eos_id=EOS_ID, dtype="<u2"):
     try:
         row, ids = next(stream)
     except StopIteration:
         raise ValueError(f"Insufficient disjoint rows in {name}.parquet for the token budget.") from None
     if len(ids) > remaining:
         ids = ids[:remaining]
-        ids[-1] = EOS_ID
-    return row, np.asarray(ids, dtype="<u2")
+        ids[-1] = eos_id
+    return row, np.asarray(ids, dtype=dtype)
 
 
-def _take_tail(stream, name, count):
-    tokens = np.empty(count, dtype="<u2")
+def _take_tail(stream, name, count, *, eos_id=EOS_ID, dtype="<u2"):
+    tokens = np.empty(count, dtype=dtype)
     pos = 0
     while pos < count:
-        first_row, document = _document(stream, name, count - pos)
+        first_row, document = _document(stream, name, count - pos, eos_id=eos_id, dtype=dtype)
         tokens[pos:pos + len(document)] = document
         pos += len(document)
     return tokens, first_row
 
 
-def _write_train(root, streams, rows, budget):
+def _write_train(root, streams, rows, budget, *, eos_id=EOS_ID, dtype="<u2"):
     # Choose the least represented domain after each document. Break ties by domain ID.
     written = {name: 0 for name in DOMAIN_IDS}
     with (
@@ -95,14 +95,14 @@ def _write_train(root, streams, rows, budget):
     ):
         while min(written.values()) < budget:
             name = min(written, key=written.get)
-            row, doc = _document(streams[name], name, budget - written[name])
+            row, doc = _document(streams[name], name, budget - written[name], eos_id=eos_id, dtype=dtype)
             tokens.write(doc.tobytes())
             domains.write(bytes([DOMAIN_IDS[name]]) * len(doc))
             written[name] += len(doc)
             rows[name]["train"] = [0, row + 1]
 
 
-def _pack(raw, root, tokenizer, blocks, manifest):
+def _pack(raw, root, tokenizer, blocks, manifest, *, eos_id=EOS_ID, dtype="<u2"):
     totals = Counter()
     for name, size in blocks:
         totals[name] += size
@@ -112,10 +112,10 @@ def _pack(raw, root, tokenizer, blocks, manifest):
     with ExitStack() as stack:
         for name, domain_id in DOMAIN_IDS.items():
             source = stack.enter_context(pq.ParquetFile(raw / f"{name}.parquet"))
-            tail = _documents(source, name, tokenizer, batch_size)
+            tail = _documents(source, name, tokenizer, batch_size, eos_id=eos_id)
             with closing(tail):
-                val, val_start = _take_tail(tail, name, manifest["val_tokens"])
-                mixed[name], mixed_start = _take_tail(tail, name, totals[name])
+                val, val_start = _take_tail(tail, name, manifest["val_tokens"], eos_id=eos_id, dtype=dtype)
+                mixed[name], mixed_start = _take_tail(tail, name, totals[name], eos_id=eos_id, dtype=dtype)
             split = f"val_{name}"
             rows[name] = {
                 split: [val_start, source.metadata.num_rows],
@@ -123,9 +123,9 @@ def _pack(raw, root, tokenizer, blocks, manifest):
             }
             val.tofile(root / f"{split}.tokens.bin")
             (root / f"{split}.domains.bin").write_bytes(bytes([domain_id]) * len(val))
-            train = _documents(source, name, tokenizer, batch_size, train_stop=mixed_start)
+            train = _documents(source, name, tokenizer, batch_size, train_stop=mixed_start, eos_id=eos_id)
             streams[name] = stack.enter_context(closing(train))
-        _write_train(root, streams, rows, manifest["tokens_per_domain"])
+        _write_train(root, streams, rows, manifest["tokens_per_domain"], eos_id=eos_id, dtype=dtype)
 
     with (
         (root / "val_mixed_switch.tokens.bin").open("wb") as tokens,
@@ -188,6 +188,44 @@ def prepare_data(
     return manifest
 
 
+def prepare_custom_data(
+    raw_dir, tokenizer_path, out_dir, *, eos_id: int, tokens_per_domain: int = 1_000_000,
+    val_tokens: int = 100_000, seed: int = 42,
+):
+    """Pack disjoint uint32 shards for models whose vocabulary exceeds 65,535 (e.g. DeepSeek-V2-Lite)."""
+    raw, out = Path(raw_dir), Path(out_dir)
+    blocks = list(_switch_blocks(val_tokens, seed))
+    tokenizer = Tokenizer.from_file(str(tokenizer_path))
+    tokenizer.no_padding()
+    tokenizer.no_truncation()
+    use_u32 = tokenizer.get_vocab_size() > 65535 or eos_id > 65535
+    dtype = "<u4" if use_u32 else "<u2"
+    manifest = {
+        "smoke": False,
+        "seed": seed,
+        "token_dtype": "uint32" if use_u32 else "uint16",
+        "vocab_size": tokenizer.get_vocab_size(),
+        "tokens_per_domain": tokens_per_domain,
+        "val_tokens": val_tokens,
+        "domain_ids": DOMAIN_IDS,
+        "eos_id": eos_id,
+        "splits": {"train": 3 * tokens_per_domain, **dict.fromkeys(VAL_SPLITS, val_tokens)},
+        "rows": {},
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out) as stage:
+        root = Path(stage)
+        _pack(raw, root, tokenizer, blocks, manifest, eos_id=eos_id, dtype=dtype)
+        manifest["sha256"] = shard_digests(root)
+        metadata = root / "manifest.json"
+        metadata.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        (out / metadata.name).unlink(missing_ok=True)
+        for path in root.glob("*.bin"):
+            path.replace(out / path.name)
+        metadata.replace(out / metadata.name)
+    return manifest
+
+
 class PackedSplit:
     """Map one split. The operating system keeps modified pages private to this process."""
 
@@ -195,11 +233,14 @@ class PackedSplit:
         root = Path(root)
         manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
         count = manifest["splits"][split]
+        is_u32 = manifest.get("token_dtype") == "uint32"
+        itemsize = 4 if is_u32 else 2
+        dt = "<u4" if is_u32 else "<u2"
         tokens = root / f"{split}.tokens.bin"
         domains = root / f"{split}.domains.bin"
-        if tokens.stat().st_size != 2 * count or domains.stat().st_size != count:
+        if tokens.stat().st_size != itemsize * count or domains.stat().st_size != count:
             raise ValueError(f"File sizes for {split} do not match the manifest.")
-        self.tokens = np.memmap(tokens, mode="c", dtype="<u2")
+        self.tokens = np.memmap(tokens, mode="c", dtype=dt)
         self.domains = np.memmap(domains, mode="c", dtype=np.uint8)
 
     def __len__(self):
@@ -210,7 +251,10 @@ class PackedSplit:
         end = start + batch_size * seq_len
         if start < 0 or batch_size < 1 or seq_len < 1 or end >= len(self):
             raise ValueError("The batch requires positive dimensions and one extra target token.")
-        tokens = torch.from_numpy(self.tokens[start:end + 1])
+        raw_slice = self.tokens[start:end + 1]
+        if raw_slice.dtype == np.uint32:
+            raw_slice = raw_slice.astype(np.int64)
+        tokens = torch.from_numpy(raw_slice)
         domains = torch.from_numpy(self.domains[start:end])
         shape = (batch_size, seq_len)
         return tokens[:-1].view(shape), tokens[1:].view(shape), domains.view(shape)

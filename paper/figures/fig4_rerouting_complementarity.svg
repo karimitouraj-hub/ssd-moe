@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 490" width="920" height="490" font-family="Segoe UI, Inter, Arial, sans-serif">
+<rect width="920" height="490" fill="#ffffff"/>
+<text x="84" y="32" font-size="17.5" font-weight="700" fill="#0f172a">Figure 4: Complementarity of Co-Designed Locality &amp; Cache-Conditional Rerouting (τ ∈ [0, 0.70])</text>
+<text x="84" y="52" font-size="12" fill="#475569">Marginal ΔPPL vs. own τ=0 checkpoint across physical Direct-I/O NVMe traffic cuts — 13× flatter slope on SSD-Native Midpoint (+0.10% vs +1.34%)</text>
+<line x1="84.0" y1="74" x2="84.0" y2="418" stroke="#e2e8f0" stroke-width="1"/>
+<text x="84.0" y="440" font-size="11.5" text-anchor="middle" fill="#334155">0%</text>
+<line x1="194.3" y1="74" x2="194.3" y2="418" stroke="#e2e8f0" stroke-width="1"/>
+<text x="194.3" y="440" font-size="11.5" text-anchor="middle" fill="#334155">10%</text>
+<line x1="304.6" y1="74" x2="304.6" y2="418" stroke="#e2e8f0" stroke-width="1"/>
+<text x="304.6" y="440" font-size="11.5" text-anchor="middle" fill="#334155">20%</text>
+<line x1="414.8" y1="74" x2="414.8" y2="418" stroke="#e2e8f0" stroke-width="1"/>
+<text x="414.8" y="440" font-size="11.5" text-anchor="middle" fill="#334155">30%</text>
+<line x1="525.1" y1="74" x2="525.1" y2="418" stroke="#e2e8f0" stroke-width="1"/>
+<text x="525.1" y="440" font-size="11.5" text-anchor="middle" fill="#334155">40%</text>
+<line x1="635.4" y1="74" x2="635.4" y2="418" stroke="#e2e8f0" stroke-width="1"/>
+<text x="635.4" y="440" font-size="11.5" text-anchor="middle" fill="#334155">50%</text>
+<line x1="745.7" y1="74" x2="745.7" y2="418" stroke="#e2e8f0" stroke-width="1"/>
+<text x="745.7" y="440" font-size="11.5" text-anchor="middle" fill="#334155">60%</text>
+<line x1="855.9" y1="74" x2="855.9" y2="418" stroke="#e2e8f0" stroke-width="1"/>
+<text x="855.9" y="440" font-size="11.5" text-anchor="middle" fill="#334155">70%</text>
+<line x1="84" y1="406.9" x2="878" y2="406.9" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="74" y="410.9" font-size="11.5" text-anchor="end" fill="#334155">+0.00%</text>
+<line x1="84" y1="351.4" x2="878" y2="351.4" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="74" y="355.4" font-size="11.5" text-anchor="end" fill="#334155">+0.25%</text>
+<line x1="84" y1="295.9" x2="878" y2="295.9" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="74" y="299.9" font-size="11.5" text-anchor="end" fill="#334155">+0.50%</text>
+<line x1="84" y1="240.5" x2="878" y2="240.5" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="74" y="244.5" font-size="11.5" text-anchor="end" fill="#334155">+0.75%</text>
+<line x1="84" y1="185.0" x2="878" y2="185.0" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,4"/>
+<text x="74" y="189.0" font-size="11.5" text-anchor="end" fill="#334155">+1.00%</text>
+<line x1="84" y1="129.5" x2="878" y2="129.5" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="74" y="133.5" font-size="11.5" text-anchor="end" fill="#334155">+1.25%</text>
+<line x1="84" y1="74.0" x2="878" y2="74.0" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="74" y="78.0" font-size="11.5" text-anchor="end" fill="#334155">+1.50%</text>
+<polyline points="84.0,406.9 156.9,400.2 243.6,381.4 399.1,321.6 607.5,125.4" fill="none" stroke="#334155" stroke-width="2.6"/>
+<circle cx="84.0" cy="406.9" r="5" fill="#334155" stroke="#fff" stroke-width="1.4"/>
+<text x="89.0" y="399.9" font-size="10" font-weight="600" fill="#334155">τ=0.00</text>
+<circle cx="156.9" cy="400.2" r="5" fill="#334155" stroke="#fff" stroke-width="1.4"/>
+<circle cx="243.6" cy="381.4" r="5" fill="#334155" stroke="#fff" stroke-width="1.4"/>
+<circle cx="399.1" cy="321.6" r="5" fill="#334155" stroke="#fff" stroke-width="1.4"/>
+<text x="404.1" y="314.6" font-size="10" font-weight="600" fill="#334155">τ=0.50</text>
+<circle cx="607.5" cy="125.4" r="5" fill="#334155" stroke="#fff" stroke-width="1.4"/>
+<text x="612.5" y="118.4" font-size="10" font-weight="600" fill="#334155">τ=0.70</text>
+<line x1="98" y1="92" x2="122" y2="92" stroke="#334155" stroke-width="2.8"/>
+<text x="129" y="96" font-size="11.5" font-weight="600" fill="#0f172a">Untrained Baseline MoE (τ=0..0.70 -&gt; +1.27% marginal PPL)</text>
+<polyline points="378.5,406.9 427.8,399.9 493.8,377.7 608.5,311.6 763.3,109.5" fill="none" stroke="#d97706" stroke-width="2.6"/>
+<circle cx="378.5" cy="406.9" r="5" fill="#d97706" stroke="#fff" stroke-width="1.4"/>
+<text x="383.5" y="399.9" font-size="10" font-weight="600" fill="#d97706">τ=0.00</text>
+<circle cx="427.8" cy="399.9" r="5" fill="#d97706" stroke="#fff" stroke-width="1.4"/>
+<circle cx="493.8" cy="377.7" r="5" fill="#d97706" stroke="#fff" stroke-width="1.4"/>
+<circle cx="608.5" cy="311.6" r="5" fill="#d97706" stroke="#fff" stroke-width="1.4"/>
+<text x="613.5" y="304.6" font-size="10" font-weight="600" fill="#d97706">τ=0.50</text>
+<circle cx="763.3" cy="109.5" r="5" fill="#d97706" stroke="#fff" stroke-width="1.4"/>
+<text x="768.3" y="102.5" font-size="10" font-weight="600" fill="#d97706">τ=0.70</text>
+<line x1="98" y1="112" x2="122" y2="112" stroke="#d97706" stroke-width="2.8"/>
+<text x="129" y="116" font-size="11.5" font-weight="600" fill="#0f172a">Tiered Control α=0 (τ=0..0.70 -&gt; +1.34% marginal PPL)</text>
+<polyline points="644.9,406.9 667.7,405.0 693.8,406.1 735.4,400.1 798.0,384.4" fill="none" stroke="#059669" stroke-width="2.6"/>
+<circle cx="644.9" cy="406.9" r="5" fill="#059669" stroke="#fff" stroke-width="1.4"/>
+<text x="649.9" y="399.9" font-size="10" font-weight="600" fill="#059669">τ=0.00</text>
+<circle cx="667.7" cy="405.0" r="5" fill="#059669" stroke="#fff" stroke-width="1.4"/>
+<circle cx="693.8" cy="406.1" r="5" fill="#059669" stroke="#fff" stroke-width="1.4"/>
+<circle cx="735.4" cy="400.1" r="5" fill="#059669" stroke="#fff" stroke-width="1.4"/>
+<text x="740.4" y="393.1" font-size="10" font-weight="600" fill="#059669">τ=0.50</text>
+<circle cx="798.0" cy="384.4" r="5" fill="#059669" stroke="#fff" stroke-width="1.4"/>
+<text x="803.0" y="377.4" font-size="10" font-weight="600" fill="#059669">τ=0.70</text>
+<line x1="98" y1="132" x2="122" y2="132" stroke="#059669" stroke-width="2.8"/>
+<text x="129" y="136" font-size="11.5" font-weight="600" fill="#0f172a">SSD-Native Midpoint + Coop Δ=2 Prefetch (τ=0..0.70 -&gt; +0.10% marginal PPL!)</text>
+<polyline points="690.7,406.9 712.0,405.0 736.1,406.1 776.0,400.1 834.7,384.4" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="5,3"/>
+<circle cx="690.7" cy="406.9" r="5" fill="#2563eb" stroke="#fff" stroke-width="1.4"/>
+<text x="695.7" y="399.9" font-size="10" font-weight="600" fill="#2563eb">τ=0.00</text>
+<circle cx="712.0" cy="405.0" r="5" fill="#2563eb" stroke="#fff" stroke-width="1.4"/>
+<circle cx="736.1" cy="406.1" r="5" fill="#2563eb" stroke="#fff" stroke-width="1.4"/>
+<circle cx="776.0" cy="400.1" r="5" fill="#2563eb" stroke="#fff" stroke-width="1.4"/>
+<text x="781.0" y="393.1" font-size="10" font-weight="600" fill="#2563eb">τ=0.50</text>
+<circle cx="834.7" cy="384.4" r="5" fill="#2563eb" stroke="#fff" stroke-width="1.4"/>
+<text x="839.7" y="377.4" font-size="10" font-weight="600" fill="#2563eb">τ=0.70</text>
+<line x1="98" y1="152" x2="122" y2="152" stroke="#2563eb" stroke-width="2.8" stroke-dasharray="5,3"/>
+<text x="129" y="156" font-size="11.5" font-weight="600" fill="#0f172a">SSD-Native Midpoint Demand-Only (reaches -68.1% NVMe cut @ +0.10% marginal PPL)</text>
+<rect x="84" y="74" width="794" height="344" fill="none" stroke="#334155" stroke-width="1.4"/>
+<text x="481.0" y="470" font-size="13" font-weight="600" text-anchor="middle" fill="#0f172a">Physical Direct-I/O NVMe Traffic Reduction vs. Baseline @ τ=0 (%)</text>
+<text x="22" y="246.0" font-size="13" font-weight="600" text-anchor="middle" fill="#0f172a" transform="rotate(-90 22 246.0)">Marginal ΔPPL vs. Model&apos;s Own τ=0 (%)</text>
+</svg>

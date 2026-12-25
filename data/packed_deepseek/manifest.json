@@ -1,0 +1,77 @@
+{
+  "smoke": false,
+  "seed": 42,
+  "token_dtype": "uint32",
+  "vocab_size": 100002,
+  "tokens_per_domain": 1000000,
+  "val_tokens": 100000,
+  "domain_ids": {
+    "prose": 0,
+    "math": 1,
+    "code": 2
+  },
+  "eos_id": 100001,
+  "splits": {
+    "train": 3000000,
+    "val_prose": 100000,
+    "val_math": 100000,
+    "val_code": 100000,
+    "val_mixed_switch": 100000
+  },
+  "rows": {
+    "prose": {
+      "val_prose": [
+        195384,
+        195498
+      ],
+      "val_mixed_switch": [
+        195356,
+        195384
+      ],
+      "train": [
+        0,
+        972
+      ]
+    },
+    "math": {
+      "val_math": [
+        167167,
+        167232
+      ],
+      "val_mixed_switch": [
+        167141,
+        167167
+      ],
+      "train": [
+        0,
+        251
+      ]
+    },
+    "code": {
+      "val_code": [
+        126862,
+        126925
+      ],
+      "val_mixed_switch": [
+        126837,
+        126862
+      ],
+      "train": [
+        0,
+        560
+      ]
+    }
+  },
+  "sha256": {
+    "train.tokens.bin": "9db686b8db97661811ba72673509d61e14c558731c39f983315c08fdc6634ce1",
+    "train.domains.bin": "00c7f8b127c6b87a8ae80926ce1e6ebb1339851ca55a24409a1cffa8652dc16a",
+    "val_prose.tokens.bin": "ba1a6fd2cf803577a6837cc66d321724cb7a3d912d1e660083572ab72fdc23ef",
+    "val_prose.domains.bin": "9192c25b734fcbadbe32dadc28089c60db0e39f90cc20ce2e5733f57261acc0c",
+    "val_math.tokens.bin": "4194a03158433583c6d58e0002990f67d15323d2ac60e50a9e7358731a69bb23",
+    "val_math.domains.bin": "7afaec9db2d1f347e46eee3af2a29726de4d4a78c6306b0bc2f3f7f859f918eb",
+    "val_code.tokens.bin": "6df8cd9a8c72f9d69036496480aadae501a16f620919517a72fd997d33761704",
+    "val_code.domains.bin": "6d480505cf66cc002a7ac867d163e114e3c6f9a4a01f568177f8c9a5ae04bf23",
+    "val_mixed_switch.tokens.bin": "33ad08646c4ad8a2def7be61f07120e39ca7f97aa018e4b9749aab397b679f81",
+    "val_mixed_switch.domains.bin": "d0e09e8fb0991590bac58073952689cb0f181ff867dfaa2b1a355e39639ea76a"
+  }
+}

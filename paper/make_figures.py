@@ -6,6 +6,7 @@ saved JSON experimental telemetry in runs/. Automatically incorporates 3-seed
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 
@@ -332,13 +333,182 @@ def make_fig3_cross_drive(data: dict) -> None:
     (FIG_DIR / "fig3_gen5_vs_gen4_scaling.svg").write_text("\n".join(svg) + "\n", encoding="utf-8")
 
 
+def make_fig4_rerouting() -> bool:
+    rr_path = RUNS / "reroute_sweep.json"
+    if not rr_path.exists():
+        return False
+    rr = json.loads(rr_path.read_text(encoding="utf-8"))["results"]
+    w, h = 920, 490
+    pad_l, pad_r, pad_t, pad_b = 84, 42, 74, 72
+    pw, ph = w - pad_l - pad_r, h - pad_t - pad_b
+    x_min, x_max = 0.0, 72.0
+    y_min, y_max = -0.05, 1.50
+
+    def sx(v: float) -> float:
+        return pad_l + (v - x_min) / (x_max - x_min) * pw
+
+    def sy(v: float) -> float:
+        return pad_t + ph - (v - y_min) / (y_max - y_min) * ph
+
+    svg = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" font-family="Segoe UI, Inter, Arial, sans-serif">',
+        f'<rect width="{w}" height="{h}" fill="#ffffff"/>',
+        f'<text x="{pad_l}" y="32" font-size="17.5" font-weight="700" fill="#0f172a">Figure 4: Complementarity of Co-Designed Locality &amp; Cache-Conditional Rerouting (τ ∈ [0, 0.70])</text>',
+        f'<text x="{pad_l}" y="52" font-size="12" fill="#475569">Marginal ΔPPL vs. own τ=0 checkpoint across physical Direct-I/O NVMe traffic cuts — 13× flatter slope on SSD-Native Midpoint (+0.10% vs +1.34%)</text>',
+    ]
+
+    for xv in range(0, 75, 10):
+        px = sx(xv)
+        svg.append(f'<line x1="{px:.1f}" y1="{pad_t}" x2="{px:.1f}" y2="{pad_t + ph}" stroke="#e2e8f0" stroke-width="1"/>')
+        svg.append(f'<text x="{px:.1f}" y="{pad_t + ph + 22}" font-size="11.5" text-anchor="middle" fill="#334155">{xv}%</text>')
+    for yv in [0.0, 0.25, 0.50, 0.75, 1.00, 1.25, 1.50]:
+        py = sy(yv)
+        col = "#dc2626" if yv == 1.0 else "#e2e8f0"
+        dash = ' stroke-dasharray="5,4"' if yv == 1.0 else ""
+        svg.append(f'<line x1="{pad_l}" y1="{py:.1f}" x2="{pad_l + pw}" y2="{py:.1f}" stroke="{col}" stroke-width="1.2"{dash}/>')
+        svg.append(f'<text x="{pad_l - 10}" y="{py + 4:.1f}" font-size="11.5" text-anchor="end" fill="#334155">+{yv:.2f}%</text>')
+
+    series = [
+        ("baseline_moe", "Untrained Baseline MoE (τ=0..0.70 -> +1.27% marginal PPL)", "#334155", "none"),
+        ("tiered_baseline_moe", "Tiered Control α=0 (τ=0..0.70 -> +1.34% marginal PPL)", "#d97706", "none"),
+        ("ssd_native_midpoint_prefetch", "SSD-Native Midpoint + Coop Δ=2 Prefetch (τ=0..0.70 -> +0.10% marginal PPL!)", "#059669", "none"),
+        ("ssd_native_midpoint_demand", "SSD-Native Midpoint Demand-Only (reaches -68.1% NVMe cut @ +0.10% marginal PPL)", "#2563eb", "5,3"),
+    ]
+    ly = pad_t + 18
+    for key, title, col, dash in series:
+        rows = rr[key]
+        pts = [(r["traffic_cut_vs_baseline_pct"], r["marginal_delta_ppl_vs_tau0_pct"], r["tau"]) for r in rows]
+        poly = " ".join(f"{sx(x):.1f},{sy(y):.1f}" for x, y, _ in pts)
+        d_attr = "" if dash == "none" else f' stroke-dasharray="{dash}"'
+        svg.append(f'<polyline points="{poly}" fill="none" stroke="{col}" stroke-width="2.6"{d_attr}/>')
+        for x, y, tau in pts:
+            svg.append(f'<circle cx="{sx(x):.1f}" cy="{sy(y):.1f}" r="5" fill="{col}" stroke="#fff" stroke-width="1.4"/>')
+            if tau in (0.0, 0.5, 0.7):
+                svg.append(f'<text x="{sx(x)+5:.1f}" y="{sy(y)-7:.1f}" font-size="10" font-weight="600" fill="{col}">τ={tau:.2f}</text>')
+        svg.append(f'<line x1="{pad_l + 14}" y1="{ly}" x2="{pad_l + 38}" y2="{ly}" stroke="{col}" stroke-width="2.8"{d_attr}/>')
+        svg.append(f'<text x="{pad_l + 45}" y="{ly + 4}" font-size="11.5" font-weight="600" fill="#0f172a">{_esc(title)}</text>')
+        ly += 20
+
+    svg.append(f'<rect x="{pad_l}" y="{pad_t}" width="{pw}" height="{ph}" fill="none" stroke="#334155" stroke-width="1.4"/>')
+    svg.append(f'<text x="{pad_l + pw/2:.1f}" y="{h - 20}" font-size="13" font-weight="600" text-anchor="middle" fill="#0f172a">Physical Direct-I/O NVMe Traffic Reduction vs. Baseline @ τ=0 (%)</text>')
+    svg.append(f'<text x="22" y="{pad_t + ph/2:.1f}" font-size="13" font-weight="600" text-anchor="middle" fill="#0f172a" transform="rotate(-90 22 {pad_t + ph/2:.1f})">Marginal ΔPPL vs. Model&apos;s Own τ=0 (%)</text>')
+    svg.append("</svg>")
+    (FIG_DIR / "fig4_rerouting_complementarity.svg").write_text("\n".join(svg) + "\n", encoding="utf-8")
+    return True
+
+
+def make_fig5_pretrained_scaling() -> bool:
+    ol_ctrl = RUNS / "phase2_olmoe" / "phase2_olmoe_full_controls.json"
+    ol_sc = RUNS / "phase2_olmoe" / "phase2_sidecar_results.json"
+    ds_rep = RUNS / "phase2_deepseek" / "phase2_deepseek_report.json"
+    if not (ol_ctrl.exists() and ol_sc.exists() and ds_rep.exists()):
+        return False
+
+    oc = json.loads(ol_ctrl.read_text(encoding="utf-8"))
+    osc = json.loads(ol_sc.read_text(encoding="utf-8"))
+    ds = json.loads(ds_rep.read_text(encoding="utf-8"))
+
+    w, h = 940, 490
+    svg = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" font-family="Segoe UI, Inter, Arial, sans-serif">',
+        f'<rect width="{w}" height="{h}" fill="#ffffff"/>',
+        '<text x="48" y="32" font-size="17.5" font-weight="700" fill="#0f172a">Figure 5: Multi-Billion Pretrained MoE Scaling on Zero-Copy Pinned Direct-I/O NVMe (6.9B &amp; 15.7B)</text>',
+        '<text x="48" y="52" font-size="12" fill="#475569">Physical Gen 5 flash decode throughput (tok/s) across OLMoE-1B-7B (12.0 GiB bank) and Out-of-16GB-VRAM DeepSeek-V2-Lite (26.8 GiB bank)</text>',
+    ]
+
+    legends = [
+        ("#475569", "Pretrained Baseline (τ=0)"),
+        ("#2563eb", "Frozen-FFN Router Distilled (τ=0, ≤+1% PPL)"),
+        ("#059669", "Zero-Surgery Sidecar (LBA + Δ=2 + τ≤0.45, ≤+1% PPL)"),
+        ("#7c3aed", "Max-Throughput Stacked (τ=0.35..0.45)"),
+    ]
+    lx = 48
+    for col, lbl in legends:
+        svg.append(f'<rect x="{lx}" y="66" width="13" height="13" rx="2" fill="{col}"/>')
+        svg.append(f'<text x="{lx + 18}" y="77" font-size="11.2" font-weight="600" fill="#1e293b">{_esc(lbl)}</text>')
+        lx += 218
+
+    groups = [
+        (
+            "OLMoE 6.9B\n8/64 (2.4 GiB VRAM)",
+            [
+                oc["physical_nvme"]["slots_8"]["pretrained_tau0"]["aggregate"]["wall_tok_per_sec"],
+                oc["physical_nvme"]["slots_8"]["distilled_demand"]["aggregate"]["wall_tok_per_sec"],
+                osc["nvme"]["slots_8"]["tau045_lba_pf"]["aggregate"]["wall_tok_per_sec"],
+                oc["physical_nvme"]["slots_8"]["distilled_bce_prefetch_tau035"]["aggregate"]["wall_tok_per_sec"],
+            ],
+        ),
+        (
+            "OLMoE 6.9B\n16/64 (3.9 GiB VRAM)",
+            [
+                oc["physical_nvme"]["slots_16"]["pretrained_tau0"]["aggregate"]["wall_tok_per_sec"],
+                oc["physical_nvme"]["slots_16"]["distilled_demand"]["aggregate"]["wall_tok_per_sec"],
+                osc["nvme"]["slots_16"]["tau035_lba_pf"]["aggregate"]["wall_tok_per_sec"],
+                osc["nvme"]["slots_16"]["tau045_lba_pf"]["aggregate"]["wall_tok_per_sec"],
+            ],
+        ),
+        (
+            "DeepSeek 15.7B\n6/64 (4.95 GiB VRAM)",
+            [
+                ds["stage1"]["nvme_pretrained"]["slots6_tau0"]["aggregate"]["wall_tok_per_sec"],
+                ds["distilled"]["nvme"]["slots6_demand"]["aggregate"]["wall_tok_per_sec"],
+                ds["stage1"]["nvme_sidecar"]["slots6_tau035"]["aggregate"]["wall_tok_per_sec"],
+                ds["distilled"]["nvme"]["slots6_tau035"]["aggregate"]["wall_tok_per_sec"],
+            ],
+        ),
+        (
+            "DeepSeek 15.7B\n16/64 (9.14 GiB VRAM)",
+            [
+                ds["stage1"]["nvme_pretrained"]["slots16_tau0"]["aggregate"]["wall_tok_per_sec"],
+                ds["distilled"]["nvme"]["slots16_demand"]["aggregate"]["wall_tok_per_sec"],
+                ds["stage1"]["nvme_sidecar"]["slots16_tau035"]["aggregate"]["wall_tok_per_sec"],
+                ds["stage1"]["nvme_sidecar"]["slots16_tau045"]["aggregate"]["wall_tok_per_sec"],
+            ],
+        ),
+    ]
+
+    p_l, p_t, p_w, p_h = 68, 110, 824, 305
+    max_y = max(max(vals) for _, vals in groups) * 1.18
+    max_tick = max(16, int(math.ceil(max_y / 2.0) * 2))
+
+    for yv in range(0, max_tick + 1, 2):
+        py = p_t + p_h - (yv / max_tick) * p_h
+        svg.append(f'<line x1="{p_l}" y1="{py:.1f}" x2="{p_l + p_w}" y2="{py:.1f}" stroke="#e2e8f0" stroke-width="1"/>')
+        svg.append(f'<text x="{p_l - 8}" y="{py + 4:.1f}" font-size="11" text-anchor="end" fill="#334155">{yv}</text>')
+
+    gw = p_w / len(groups)
+    cols = [c for c, _ in legends]
+    for gi, (gtitle, vals) in enumerate(groups):
+        gx = p_l + gi * gw + 26
+        for bi, val in enumerate(vals):
+            bx = gx + bi * 38
+            bh = (val / max_tick) * p_h
+            by = p_t + p_h - bh
+            svg.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="32" height="{bh:.1f}" fill="{cols[bi]}"/>')
+            svg.append(f'<text x="{bx + 16:.1f}" y="{by - 5:.1f}" font-size="10.5" font-weight="700" text-anchor="middle" fill="{cols[bi]}">{val:.2f}</text>')
+        t0, t1 = gtitle.split("\n")
+        svg.append(f'<text x="{gx + 73:.1f}" y="{p_t + p_h + 22}" font-size="12" font-weight="700" text-anchor="middle" fill="#0f172a">{_esc(t0)}</text>')
+        svg.append(f'<text x="{gx + 73:.1f}" y="{p_t + p_h + 38}" font-size="11" text-anchor="middle" fill="#475569">{_esc(t1)}</text>')
+
+    svg.append(f'<rect x="{p_l}" y="{p_t}" width="{p_w}" height="{p_h}" fill="none" stroke="#334155" stroke-width="1.4"/>')
+    svg.append(f'<text x="24" y="{p_t + p_h/2:.1f}" font-size="13" font-weight="600" text-anchor="middle" fill="#0f172a" transform="rotate(-90 24 {p_t + p_h/2:.1f})">Cold Physical Direct-I/O Throughput (tok/s)</text>')
+    svg.append("</svg>")
+    (FIG_DIR / "fig5_multiscale_pretrained.svg").write_text("\n".join(svg) + "\n", encoding="utf-8")
+    return True
+
+
 def main() -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     data = load_all_telemetry()
     make_fig1_pareto(data)
     make_fig2_splits(data)
     make_fig3_cross_drive(data)
-    print(f"Generated 3 SVG figures in {FIG_DIR}")
+    n_figs = 3
+    if make_fig4_rerouting():
+        n_figs += 1
+    if make_fig5_pretrained_scaling():
+        n_figs += 1
+    print(f"Generated {n_figs} SVG figures in {FIG_DIR}")
 
 
 if __name__ == "__main__":
